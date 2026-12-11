@@ -1,0 +1,17 @@
+{
+  // Épée Lab — Cloudflare Workers free plan. Deployed by GitHub Actions (.github/workflows/daily.yml).
+  "name": "epee-lab",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/data/*", "/healthz"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "epee-lab", "database_id": "68a0bfe8-68d8-4088-b02a-92bb88569ff5" }
+  ],
+  "observability": { "enabled": true }
+}

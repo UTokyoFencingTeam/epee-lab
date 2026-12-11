@@ -1,0 +1,784 @@
+{
+ "tableau": [
+  {
+   "suiteTableId": "SuiteTab_A",
+   "rounds": {
+    "A32": [
+     {
+      "fencer1": {
+       "name": "HUN",
+       "id": 6958,
+       "nationality": "HUN",
+       "isWinner": true,
+       "score": 40,
+       "flag": "HU",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "BYE",
+       "id": null,
+       "nationality": "",
+       "isWinner": false,
+       "score": null,
+       "flag": "",
+       "status": "",
+       "newStatus": ""
+      },
+      "referees": [],
+      "isBye": true
+     },
+     {
+      "fencer1": {
+       "name": "NED",
+       "id": 6969,
+       "nationality": "NED",
+       "isWinner": false,
+       "score": 43,
+       "flag": "NL",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "ISR",
+       "id": 6895,
+       "nationality": "ISR",
+       "isWinner": true,
+       "score": 45,
+       "flag": "IL",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "CZE",
+       "id": 6881,
+       "nationality": "CZE",
+       "isWinner": true,
+       "score": 45,
+       "flag": "CZ",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "UZB",
+       "id": 6925,
+       "nationality": "UZB",
+       "isWinner": false,
+       "score": 23,
+       "flag": "UZ",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "KSA",
+       "id": 6900,
+       "nationality": "KSA",
+       "isWinner": false,
+       "score": 40,
+       "flag": "SA",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "KOR",
+       "id": 8860,
+       "nationality": "KOR",
+       "isWinner": true,
+       "score": 41,
+       "flag": "KR",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ],
+    "A16": [
+     {
+      "fencer1": {
+       "name": "HUN",
+       "id": 6958,
+       "nationality": "HUN",
+       "isWinner": true,
+       "score": 40,
+       "flag": "HU",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "ISR",
+       "id": 6895,
+       "nationality": "ISR",
+       "isWinner": false,
+       "score": 30,
+       "flag": "IL",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "CZE",
+       "id": 6881,
+       "nationality": "CZE",
+       "isWinner": true,
+       "score": 45,
+       "flag": "CZ",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "KOR",
+       "id": 8860,
+       "nationality": "KOR",
+       "isWinner": false,
+       "score": 35,
+       "flag": "KR",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "KAZ",
+       "id": 6961,
+       "nationality": "KAZ",
+       "isWinner": true,
+       "score": 45,
+       "flag": "KZ",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "GER",
+       "id": 6957,
+       "nationality": "GER",
+       "isWinner": false,
+       "score": 36,
+       "flag": "DE",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "CHN",
+       "id": 6879,
+       "nationality": "CHN",
+       "isWinner": false,
+       "score": 36,
+       "flag": "CN",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "JPN",
+       "id": 6960,
+       "nationality": "JPN",
+       "isWinner": true,
+       "score": 41,
+       "flag": "JP",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ],
+    "A8": [
+     {
+      "fencer1": {
+       "name": "HUN",
+       "id": 6958,
+       "nationality": "HUN",
+       "isWinner": false,
+       "score": 32,
+       "flag": "HU",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "CZE",
+       "id": 6881,
+       "nationality": "CZE",
+       "isWinner": true,
+       "score": 33,
+       "flag": "CZ",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "KAZ",
+       "id": 6961,
+       "nationality": "KAZ",
+       "isWinner": true,
+       "score": 45,
+       "flag": "KZ",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "JPN",
+       "id": 6960,
+       "nationality": "JPN",
+       "isWinner": false,
+       "score": 30,
+       "flag": "JP",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "FRA",
+       "id": 6955,
+       "nationality": "FRA",
+       "isWinner": true,
+       "score": 45,
+       "flag": "FR",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "ESP",
+       "id": 9454,
+       "nationality": "ESP",
+       "isWinner": false,
+       "score": 32,
+       "flag": "ES",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "SUI",
+       "id": 9044,
+       "nationality": "SUI",
+       "isWinner": false,
+       "score": 43,
+       "flag": "CH",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "ITA",
+       "id": 6959,
+       "nationality": "ITA",
+       "isWinner": true,
+       "score": 45,
+       "flag": "IT",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ],
+    "A4": [
+     {
+      "fencer1": {
+       "name": "CZE",
+       "id": 6881,
+       "nationality": "CZE",
+       "isWinner": true,
+       "score": 45,
+       "flag": "CZ",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "KAZ",
+       "id": 6961,
+       "nationality": "KAZ",
+       "isWinner": false,
+       "score": 36,
+       "flag": "KZ",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "FRA",
+       "id": 6955,
+       "nationality": "FRA",
+       "isWinner": true,
+       "score": 45,
+       "flag": "FR",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "ITA",
+       "id": 6959,
+       "nationality": "ITA",
+       "isWinner": false,
+       "score": 43,
+       "flag": "IT",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ],
+    "A2": [
+     {
+      "fencer1": {
+       "name": "CZE",
+       "id": 6881,
+       "nationality": "CZE",
+       "isWinner": false,
+       "score": 34,
+       "flag": "CZ",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "FRA",
+       "id": 6955,
+       "nationality": "FRA",
+       "isWinner": true,
+       "score": 45,
+       "flag": "FR",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ]
+   }
+  },
+  {
+   "suiteTableId": "SuiteTab_B",
+   "rounds": {
+    "B8": [
+     {
+      "fencer1": {
+       "name": "ISR",
+       "id": 6895,
+       "nationality": "ISR",
+       "isWinner": false,
+       "score": 42,
+       "flag": "IL",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "KOR",
+       "id": 8860,
+       "nationality": "KOR",
+       "isWinner": true,
+       "score": 45,
+       "flag": "KR",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "GER",
+       "id": 6957,
+       "nationality": "GER",
+       "isWinner": false,
+       "score": 42,
+       "flag": "DE",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "CHN",
+       "id": 6879,
+       "nationality": "CHN",
+       "isWinner": true,
+       "score": 45,
+       "flag": "CN",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "CAN",
+       "id": 6878,
+       "nationality": "CAN",
+       "isWinner": false,
+       "score": 0,
+       "flag": "CA",
+       "status": "A",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "FIN",
+       "id": 19701,
+       "nationality": "FIN",
+       "isWinner": true,
+       "score": 0,
+       "flag": "FI",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "EGY",
+       "id": 9593,
+       "nationality": "EGY",
+       "isWinner": false,
+       "score": 42,
+       "flag": "EG",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "UKR",
+       "id": 6979,
+       "nationality": "UKR",
+       "isWinner": true,
+       "score": 43,
+       "flag": "UA",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ],
+    "B4": [
+     {
+      "fencer1": {
+       "name": "KOR",
+       "id": 8860,
+       "nationality": "KOR",
+       "isWinner": true,
+       "score": 45,
+       "flag": "KR",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "CHN",
+       "id": 6879,
+       "nationality": "CHN",
+       "isWinner": false,
+       "score": 39,
+       "flag": "CN",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "FIN",
+       "id": 19701,
+       "nationality": "FIN",
+       "isWinner": false,
+       "score": 39,
+       "flag": "FI",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "UKR",
+       "id": 6979,
+       "nationality": "UKR",
+       "isWinner": true,
+       "score": 45,
+       "flag": "UA",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ],
+    "B2": [
+     {
+      "fencer1": {
+       "name": "KOR",
+       "id": 8860,
+       "nationality": "KOR",
+       "isWinner": true,
+       "score": 45,
+       "flag": "KR",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "UKR",
+       "id": 6979,
+       "nationality": "UKR",
+       "isWinner": false,
+       "score": 36,
+       "flag": "UA",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ]
+   }
+  },
+  {
+   "suiteTableId": "SuiteTab_C",
+   "rounds": {
+    "C4": [
+     {
+      "fencer1": {
+       "name": "ISR",
+       "id": 6895,
+       "nationality": "ISR",
+       "isWinner": true,
+       "score": 45,
+       "flag": "IL",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "GER",
+       "id": 6957,
+       "nationality": "GER",
+       "isWinner": false,
+       "score": 34,
+       "flag": "DE",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "EGY",
+       "id": 9593,
+       "nationality": "EGY",
+       "isWinner": false,
+       "score": 37,
+       "flag": "EG",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "BYE",
+       "id": null,
+       "nationality": "",
+       "isWinner": false,
+       "score": null,
+       "flag": "",
+       "status": "",
+       "newStatus": ""
+      },
+      "referees": [],
+      "isBye": true
+     }
+    ],
+    "C2": [
+     {
+      "fencer1": {
+       "name": "ISR",
+       "id": 6895,
+       "nationality": "ISR",
+       "isWinner": true,
+       "score": 42,
+       "flag": "IL",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "EGY",
+       "id": 9593,
+       "nationality": "EGY",
+       "isWinner": false,
+       "score": 37,
+       "flag": "EG",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ]
+   }
+  },
+  {
+   "suiteTableId": "SuiteTab_E",
+   "rounds": {
+    "E2": [
+     {
+      "fencer1": {
+       "name": "CHN",
+       "id": 6879,
+       "nationality": "CHN",
+       "isWinner": true,
+       "score": 45,
+       "flag": "CN",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "FIN",
+       "id": 19701,
+       "nationality": "FIN",
+       "isWinner": false,
+       "score": 35,
+       "flag": "FI",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ]
+   }
+  },
+  {
+   "suiteTableId": "SuiteTab_F",
+   "rounds": {
+    "F4": [
+     {
+      "fencer1": {
+       "name": "HUN",
+       "id": 6958,
+       "nationality": "HUN",
+       "isWinner": false,
+       "score": 35,
+       "flag": "HU",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "JPN",
+       "id": 6960,
+       "nationality": "JPN",
+       "isWinner": true,
+       "score": 45,
+       "flag": "JP",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "ESP",
+       "id": 9454,
+       "nationality": "ESP",
+       "isWinner": false,
+       "score": 32,
+       "flag": "ES",
+       "status": "D",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "SUI",
+       "id": 9044,
+       "nationality": "SUI",
+       "isWinner": true,
+       "score": 45,
+       "flag": "CH",
+       "status": "V",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ],
+    "F2": [
+     {
+      "fencer1": {
+       "name": "JPN",
+       "id": 6960,
+       "nationality": "JPN",
+       "isWinner": true,
+       "score": 45,
+       "flag": "JP",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "SUI",
+       "id": 9044,
+       "nationality": "SUI",
+       "isWinner": false,
+       "score": 29,
+       "flag": "CH",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ]
+   }
+  },
+  {
+   "suiteTableId": "SuiteTab_G",
+   "rounds": {
+    "G2": [
+     {
+      "fencer1": {
+       "name": "HUN",
+       "id": 6958,
+       "nationality": "HUN",
+       "isWinner": true,
+       "score": 45,
+       "flag": "HU",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "ESP",
+       "id": 9454,
+       "nationality": "ESP",
+       "isWinner": false,
+       "score": 31,
+       "flag": "ES",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ]
+   }
+  },
+  {
+   "suiteTableId": "SuiteTab_H",
+   "rounds": {
+    "H2": [
+     {
+      "fencer1": {
+       "name": "KAZ",
+       "id": 6961,
+       "nationality": "KAZ",
+       "isWinner": true,
+       "score": 45,
+       "flag": "KZ",
+       "status": "V",
+       "newStatus": null
+      },
+      "fencer2": {
+       "name": "ITA",
+       "id": 6959,
+       "nationality": "ITA",
+       "isWinner": false,
+       "score": 35,
+       "flag": "IT",
+       "status": "D",
+       "newStatus": null
+      },
+      "referees": []
+     }
+    ]
+   }
+  }
+ ]
+}

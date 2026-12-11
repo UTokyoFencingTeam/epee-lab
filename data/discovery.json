@@ -1,0 +1,143 @@
+{
+  "_comment": "Edit freely. channels: YouTube handles whose full upload lists are scanned (1 quota unit / 50 videos). searches: YouTube Data API search queries (100 units / page). kind_hint helps the classifier.",
+  "channels": [
+    {
+      "handle": "@FIEfencing",
+      "kind_hint": "match"
+    },
+    {
+      "handle": "@FencingTV",
+      "kind_hint": null
+    },
+    {
+      "handle": "@USAFencing",
+      "kind_hint": null
+    },
+    {
+      "handle": "@BritishFencing",
+      "kind_hint": null
+    },
+    {
+      "handle": "@FFEscrime",
+      "kind_hint": null
+    },
+    {
+      "handle": "@FederschermaTV",
+      "kind_hint": null
+    },
+    {
+      "handle": "@EuropeanFencing",
+      "kind_hint": "match"
+    },
+    {
+      "handle": "@fencingjpn",
+      "kind_hint": null
+    },
+    {
+      "handle": "@JapanFencing",
+      "kind_hint": null
+    },
+    {
+      "handle": "UCJEy8aBnqDymMIcJCh72gMw",
+      "note": "FIE Fencing Channel (id)"
+    },
+    {
+      "handle": "UCIk2CEF8W7tBAuOEFpIgo_g",
+      "note": "FIE Fencing Channel (id)"
+    }
+  ],
+  "searches": {
+    "match": [
+      "men's epee final world championships",
+      "men's epee olympic games final",
+      "men's epee grand prix final",
+      "men's epee world cup final",
+      "men's epee semi final",
+      "men's epee quarter final",
+      "men's epee table of 16",
+      "epee men European championships final",
+      "épée hommes finale",
+      "spada maschile finale",
+      "шпага мужчины финал",
+      "男子エペ 決勝",
+      "男子エペ 全日本選手権",
+      "エペ 全日本 決勝",
+      "インカレ エペ",
+      "男子エペ 準決勝",
+      "epee men team final",
+      "men's epee fencing highlights",
+      "men's epee NAC final",
+      "epee Asian championships men final"
+    ],
+    "match_years": {
+      "template": [
+        "men's epee {event} {year}"
+      ],
+      "events": [
+        "Olympic",
+        "World Championships",
+        "Grand Prix",
+        "World Cup"
+      ],
+      "years": [
+        2012,
+        2013,
+        2014,
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ]
+    },
+    "lesson": [
+      "epee lesson",
+      "epee private lesson",
+      "epee footwork",
+      "epee distance drill",
+      "epee toe touch",
+      "epee foot touch",
+      "epee wrist hand shot",
+      "epee fleche",
+      "epee lunge technique",
+      "epee parry riposte",
+      "epee prise de fer",
+      "epee bind",
+      "epee counter attack drill",
+      "epee feint",
+      "epee vs lefty",
+      "epee against french grip",
+      "epee partner drill",
+      "leçon épée",
+      "lezione spada scherma",
+      "урок шпага фехтование",
+      "エペ レッスン",
+      "エペ 練習",
+      "フェンシング エペ 足突き",
+      "エペ フットワーク"
+    ],
+    "tactics": [
+      "epee tactics",
+      "epee bout analysis",
+      "epee breakdown",
+      "epee strategy time management",
+      "epee how to win",
+      "fencing epee explained",
+      "エペ 解説",
+      "エペ 戦術",
+      "エペ 試合 分析",
+      "tactique épée",
+      "tattica spada"
+    ]
+  },
+  "max_pages": {
+    "default": 2,
+    "deep": 6
+  }
+}

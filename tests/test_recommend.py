@@ -1,0 +1,115 @@
+"""Saved searches, personal recommendations and similar videos."""
+import os
+import tempfile
+
+os.environ.setdefault("EPEE_DB", os.path.join(tempfile.mkdtemp(), "t.db"))
+os.environ.setdefault("EPEE_SECRET_KEY", "test-secret")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from epee_lab import db, recommend  # noqa: E402
+from epee_lab.web import auth  # noqa: E402
+from epee_lab.web.app import app  # noqa: E402
+
+
+def _video(con, pid, title, lang="en", level=None, country=None, kind="match"):
+    cur = con.execute("INSERT INTO videos(platform,platform_id,url,title,kind,is_epee_men,status,lang_main,event_level,countries) "
+                      "VALUES('youtube',?,?,?,?,1,'ok',?,?,?)", (pid, "https://youtu.be/" + pid, title, kind, lang, level, country))
+    return cur.lastrowid
+
+
+def setup_module():
+    db.init_db()
+    con = db.get()
+    con.execute("INSERT OR IGNORE INTO users(username,display_name,pw_hash,role) VALUES('rc_a','A',?,'member'),('rc_b','B',?,'member')",
+                (auth.hash_pw("rc-a-pw-123"), auth.hash_pw("rc-b-pw-123")))
+    fa = con.execute("INSERT INTO fencers(name,country) VALUES('RCTEST Alpha','JPN')").lastrowid
+    fb = con.execute("INSERT INTO fencers(name,country) VALUES('RCTEST Beta','FRA')").lastrowid
+    fc = con.execute("INSERT INTO fencers(name,country) VALUES('RCTEST Gamma','ITA')").lastrowid
+    ids = {}
+    for i in range(4):
+        ids[f"ab{i}"] = _video(con, f"rcab{i}", f"rc Alpha v Beta {i}", level="WC")
+        con.execute("INSERT INTO bouts(video_id,fencer_a_id,fencer_b_id,source) VALUES(?,?,?,'rule')", (ids[f"ab{i}"], fa, fb))
+    for i in range(4):
+        ids[f"g{i}"] = _video(con, f"rcg{i}", f"rc Gamma {i}", lang="it", level="NATIONAL")
+        con.execute("INSERT INTO bouts(video_id,fencer_a_id,fencer_b_id,source) VALUES(?,?,?,'rule')", (ids[f"g{i}"], fc, fc))
+    con.commit()
+    globals()["IDS"] = ids
+    auth._fails.clear()
+
+
+def client(u="rc_a", pw="rc-a-pw-123"):
+    c = TestClient(app)
+    assert c.post("/api/login", json={"username": u, "password": pw}).status_code == 200
+    return c
+
+
+def test_recommend_follows_favorites_and_hide():
+    recommend.index(refresh=True)
+    c = client()
+    assert c.post(f"/api/favorites/{IDS['ab0']}").status_code == 200
+    r = c.get("/api/recommend?limit=60").json()
+    assert r["personal"]
+    got = [x["id"] for x in r["items"]]
+    assert IDS["ab0"] not in got                       # already favourited
+    assert got.index(IDS["ab1"]) < got.index(IDS["g0"])  # same fencers rank above unrelated
+    assert "RCTEST" in next(x for x in r["items"] if x["id"] == IDS["ab1"])["reason"]
+    assert c.post(f"/api/recommend/hide/{IDS['ab1']}").status_code == 200
+    got = [x["id"] for x in c.get("/api/recommend?limit=60").json()["items"]]
+    assert IDS["ab1"] not in got
+    # other user's recommendations are untouched by A's hide
+    assert IDS["ab1"] in [x["id"] for x in client("rc_b", "rc-b-pw-123").get("/api/recommend?limit=60").json()["items"]]
+
+
+def test_similar_videos_share_fencers():
+    recommend.index(refresh=True)
+    sim = client().get(f"/api/videos/{IDS['g0']}/similar").json()
+    assert sim and sim[0]["id"] in (IDS["g1"], IDS["g2"], IDS["g3"])
+    assert sim[0]["reason"].startswith("共通")
+
+
+def test_saved_search_new_count_and_privacy():
+    c = client()
+    r = c.post("/api/saved", json={"name": "イタリア語", "query": "lang=it&page=3&evil key=1"})
+    assert r.status_code == 200 and r.json()["query"] == "lang=it"
+    sid = r.json()["id"]
+    s = next(x for x in c.get("/api/saved").json() if x["id"] == sid)
+    assert s["total"] >= 4 and s["new"] == 0
+    con = db.get()
+    _video(con, "rcnew", "rc Gamma new", lang="it")
+    con.commit()
+    assert next(x for x in c.get("/api/saved").json() if x["id"] == sid)["new"] == 1
+    c.post(f"/api/saved/{sid}/seen")
+    assert next(x for x in c.get("/api/saved").json() if x["id"] == sid)["new"] == 0
+    b = client("rc_b", "rc-b-pw-123")
+    assert all(x["id"] != sid for x in b.get("/api/saved").json())
+    b.delete(f"/api/saved/{sid}")                       # not hers: no effect
+    assert any(x["id"] == sid for x in c.get("/api/saved").json())
+    assert c.post("/api/saved", json={"name": "x", "query": ""}).status_code == 400
+    assert c.get("/api/home").status_code == 200
+
+
+def test_random_sort_is_stable_per_seed_and_pages_do_not_overlap():
+    c = client()
+    a1 = [v["id"] for v in c.get("/api/videos?sort=random&seed=42&per=3&page=1").json()["items"]]
+    a2 = [v["id"] for v in c.get("/api/videos?sort=random&seed=42&per=3&page=1").json()["items"]]
+    p2 = [v["id"] for v in c.get("/api/videos?sort=random&seed=42&per=3&page=2").json()["items"]]
+    b = [v["id"] for v in c.get("/api/videos?sort=random&seed=7&per=50").json()["items"]]
+    assert a1 == a2 and not set(a1) & set(p2)
+    assert sorted(b) == sorted(v["id"] for v in c.get("/api/videos?per=50").json()["items"])
+
+
+def test_apply_queued_catalog_edits():
+    import json as _j
+    from epee_lab import apply_edits, db
+    c = client()
+    vid = c.get("/api/videos?per=1").json()["items"][0]["id"]
+    rows = [{"results": [
+        {"id": 1, "op": f"PATCH /api/admin/videos/{vid}", "body": _j.dumps({"summary_ja": "管理者の要約"})},
+        {"id": 2, "op": "PATCH /api/users/1", "body": "{}"},
+        {"id": 3, "op": "PATCH /api/admin/videos/999999999", "body": _j.dumps({"summary_ja": "x"})},
+    ]}]
+    sql, stats = apply_edits.apply(_j.dumps(rows))
+    assert stats == {"applied": 1, "failed": 2}
+    assert db.get().execute("SELECT summary_ja, summary_source FROM videos WHERE id=?", (vid,)).fetchone()[:] == ("管理者の要約", "manual")
+    assert "WHERE id=1" in sql and "'ok " in sql and "error 400" in sql and "error 404" in sql

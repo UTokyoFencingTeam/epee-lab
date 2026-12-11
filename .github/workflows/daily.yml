@@ -1,0 +1,100 @@
+# Daily run (04:40 JST): collect new videos → official results → AI analysis (free tier) →
+# build the catalog → deploy the site to Cloudflare → save the batch DB (GitHub release "db").
+# Weekly (Sunday) the member database (D1) is exported, encrypted and kept as a release asset too.
+# Failures e-mail the account that owns this workflow. Manual run: Actions → daily → Run workflow.
+name: daily
+on:
+  schedule:
+    - cron: "40 19 * * *"        # 04:40 JST
+  workflow_dispatch:
+    inputs:
+      analysis_minutes:
+        description: "AI 解析に使う分数"
+        default: "240"
+concurrency: daily
+permissions:
+  contents: write                 # release assets (DB copies)
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345            # GitHub's limit is 360 per job
+    env:
+      GH_TOKEN: ${{ github.token }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_TIER: free
+      GEMINI_VIDEO_MODEL: gemini-3.5-flash
+      GEMINI_TEXT_MODEL: gemini-3.5-flash-lite
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      # time caps per step (minutes). Public repository → Actions minutes are free and unlimited;
+      # analysis also stops by itself at the Gemini free tier's daily 8 hours of video.
+      EPEE_YT_MIN: "30"
+      EPEE_FIE_MIN: "20"
+      EPEE_OTHER_MIN: "30"
+      EPEE_ANALYSIS_MIN: ${{ inputs.analysis_minutes || '240' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: cf/package-lock.json }
+      - run: pip install -r requirements.txt
+      - run: npm ci --prefix cf
+
+      - name: Download the batch DB
+        run: |
+          mkdir -p data
+          gh release download db -p epee.db.gz.enc -D data
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in data/epee.db.gz.enc | gunzip > data/epee.db
+          rm data/epee.db.gz.enc
+
+      - name: Tests
+        run: python -m pytest -q
+        env: { EPEE_DB: /tmp/test.db }
+
+      - name: Apply admin corrections queued on the site
+        run: |
+          cd cf
+          npx wrangler d1 execute epee-lab --remote --json --command "SELECT id, op, body FROM catalog_edits WHERE applied_at IS NULL ORDER BY id" > /tmp/edits.json
+          cd ..
+          python cli.py apply-edits /tmp/edits.json --out /tmp/edits_done.sql
+
+      - name: Daily pipeline
+        run: python cli.py daily
+
+      - name: Build and deploy the site
+        run: |
+          python cli.py build-catalog --out cf/public/data
+          sh cf/build.sh
+          cd cf
+          npx wrangler d1 execute epee-lab --remote --file schema.sql
+          npx wrangler deploy
+
+      - name: Save the batch DB (latest + 7 dated copies)
+        if: always()
+        run: |
+          [ -f data/epee.db ] || exit 0
+          python - <<'PY'
+          import sqlite3; c = sqlite3.connect("data/epee.db"); c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); c.close()
+          PY
+          d=$(date -u +%Y%m%d)
+          # the repository is public: the DB is stored encrypted (same passphrase as the member backups)
+          gzip -c data/epee.db | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -out /tmp/epee.db.gz.enc
+          cp /tmp/epee.db.gz.enc /tmp/epee-$d.db.gz.enc
+          gh release upload db /tmp/epee.db.gz.enc /tmp/epee-$d.db.gz.enc --clobber
+          gh release view db --json assets -q '.assets[].name' | grep -E '^epee-[0-9]{8}\.db\.gz\.enc$' | sort | head -n -7 | while read a; do gh release delete-asset db "$a" -y; done
+          # the corrections are now in the saved DB: mark them applied on the site
+          if [ -s /tmp/edits_done.sql ]; then (cd cf && npx wrangler d1 execute epee-lab --remote --file /tmp/edits_done.sql); fi
+
+      - name: Weekly backup of member data (D1, encrypted)
+        if: github.event.schedule && always()
+        run: |
+          [ "$(date -u +%u)" = "6" ] || exit 0          # Saturday 19:40 UTC = Sunday 04:40 JST
+          cd cf
+          npx wrangler d1 export epee-lab --remote --output /tmp/d1.sql
+          d=$(date -u +%Y%m%d)
+          gzip -c /tmp/d1.sql | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -out /tmp/members-$d.sql.gz.enc
+          gh release upload members /tmp/members-$d.sql.gz.enc --clobber
+          gh release view members --json assets -q '.assets[].name' | sort | head -n -8 | while read a; do gh release delete-asset members "$a" -y; done

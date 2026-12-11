@@ -1,0 +1,524 @@
+{
+ "pools": [
+  {
+   "poolId": 1,
+   "piste": "",
+   "time": "22.02.2024",
+   "referee": [],
+   "rows": [
+    {
+     "fencerId": 2224,
+     "nationality": "CZE",
+     "name": "BERAN Jiri",
+     "hs": 22,
+     "hr": 16,
+     "vdRatio": 0.83,
+     "flag": "CZ",
+     "matches": [
+      null,
+      {
+       "score": 2,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 4,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 1,
+       "v": false
+      }
+     ]
+    },
+    {
+     "fencerId": 34260,
+     "nationality": "ESP",
+     "name": "GONELL Gerard",
+     "hs": 22,
+     "hr": 15,
+     "vdRatio": 0.83,
+     "flag": "ES",
+     "matches": [
+      {
+       "score": 1,
+       "v": false
+      },
+      null,
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 4,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 2,
+       "v": true
+      }
+     ]
+    },
+    {
+     "fencerId": 43306,
+     "nationality": "UZB",
+     "name": "MUMINOV  Nodirbek ",
+     "hs": 23,
+     "hr": 27,
+     "vdRatio": 0.33,
+     "flag": "UZ",
+     "matches": [
+      {
+       "score": 2,
+       "v": false
+      },
+      {
+       "score": 3,
+       "v": false
+      },
+      null,
+      {
+       "score": 4,
+       "v": false
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 4,
+       "v": false
+      },
+      {
+       "score": 5,
+       "v": true
+      }
+     ]
+    },
+    {
+     "fencerId": 46291,
+     "nationality": "SUI",
+     "name": "BROCHARD Theo",
+     "hs": 24,
+     "hr": 23,
+     "vdRatio": 0.5,
+     "flag": "CH",
+     "matches": [
+      {
+       "score": 3,
+       "v": false
+      },
+      {
+       "score": 3,
+       "v": false
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      null,
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 3,
+       "v": false
+      }
+     ]
+    },
+    {
+     "fencerId": 48646,
+     "nationality": "FIN",
+     "name": "RANTANEN Joona",
+     "hs": 18,
+     "hr": 26,
+     "vdRatio": 0.17,
+     "flag": "FI",
+     "matches": [
+      {
+       "score": 4,
+       "v": false
+      },
+      {
+       "score": 3,
+       "v": false
+      },
+      {
+       "score": 3,
+       "v": false
+      },
+      {
+       "score": 3,
+       "v": false
+      },
+      null,
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 0,
+       "v": false
+      }
+     ]
+    },
+    {
+     "fencerId": 25915,
+     "nationality": "CAN",
+     "name": "HAREL Jason",
+     "hs": 18,
+     "hr": 29,
+     "vdRatio": 0.17,
+     "flag": "CA",
+     "matches": [
+      {
+       "score": 1,
+       "v": false
+      },
+      {
+       "score": 3,
+       "v": false
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 3,
+       "v": false
+      },
+      {
+       "score": 4,
+       "v": false
+      },
+      null,
+      {
+       "score": 2,
+       "v": false
+      }
+     ]
+    },
+    {
+     "fencerId": 45443,
+     "nationality": "UKR",
+     "name": "OPANASENKO Andrii",
+     "hs": 22,
+     "hr": 13,
+     "vdRatio": 0.67,
+     "flag": "UA",
+     "matches": [
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 1,
+       "v": false
+      },
+      {
+       "score": 4,
+       "v": false
+      },
+      {
+       "score": 4,
+       "v": true
+      },
+      {
+       "score": 3,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      null
+     ]
+    }
+   ]
+  },
+  {
+   "poolId": 2,
+   "piste": "",
+   "time": "22.02.2024",
+   "referee": [],
+   "rows": [
+    {
+     "fencerId": 20889,
+     "nationality": "UKR",
+     "name": "MAKIIENKO Ievgen",
+     "hs": 27,
+     "hr": 18,
+     "vdRatio": 0.83,
+     "flag": "UA",
+     "matches": [
+      null,
+      {
+       "score": 4,
+       "v": true
+      },
+      {
+       "score": 4,
+       "v": false
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 4,
+       "v": true
+      }
+     ]
+    },
+    {
+     "fencerId": 39144,
+     "nationality": "CAN",
+     "name": "POULIQUEN Nicolas",
+     "hs": 20,
+     "hr": 26,
+     "vdRatio": 0.33,
+     "flag": "CA",
+     "matches": [
+      {
+       "score": 2,
+       "v": false
+      },
+      null,
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 3,
+       "v": false
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 2,
+       "v": false
+      },
+      {
+       "score": 3,
+       "v": false
+      }
+     ]
+    },
+    {
+     "fencerId": 60083,
+     "nationality": "SGP",
+     "name": "CHONG Wei Hng",
+     "hs": 21,
+     "hr": 27,
+     "vdRatio": 0.33,
+     "flag": "SG",
+     "matches": [
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 4,
+       "v": false
+      },
+      null,
+      {
+       "score": 1,
+       "v": false
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 3,
+       "v": false
+      },
+      {
+       "score": 3,
+       "v": false
+      }
+     ]
+    },
+    {
+     "fencerId": 26700,
+     "nationality": "ESP",
+     "name": "PEREIRA Yulen",
+     "hs": 27,
+     "hr": 14,
+     "vdRatio": 0.83,
+     "flag": "ES",
+     "matches": [
+      {
+       "score": 4,
+       "v": false
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      null,
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 3,
+       "v": true
+      }
+     ]
+    },
+    {
+     "fencerId": 57663,
+     "nationality": "BEN",
+     "name": "PORRO Jefferson John-Mary",
+     "hs": 12,
+     "hr": 30,
+     "vdRatio": 0,
+     "flag": "BJ",
+     "matches": [
+      {
+       "score": 2,
+       "v": false
+      },
+      {
+       "score": 3,
+       "v": false
+      },
+      {
+       "score": 3,
+       "v": false
+      },
+      {
+       "score": 0,
+       "v": false
+      },
+      null,
+      {
+       "score": 2,
+       "v": false
+      },
+      {
+       "score": 2,
+       "v": false
+      }
+     ]
+    },
+    {
+     "fencerId": 30942,
+     "nationality": "KSA",
+     "name": "ALHUSSAIN Ahmad Abbas I.",
+     "hs": 25,
+     "hr": 19,
+     "vdRatio": 0.67,
+     "flag": "SA",
+     "matches": [
+      {
+       "score": 2,
+       "v": false
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 3,
+       "v": false
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      null,
+      {
+       "score": 5,
+       "v": true
+      }
+     ]
+    },
+    {
+     "fencerId": 45239,
+     "nationality": "HUN",
+     "name": "KESZTHELYI Zsombor",
+     "hs": 22,
+     "hr": 20,
+     "vdRatio": 0.5,
+     "flag": "HU",
+     "matches": [
+      {
+       "score": 3,
+       "v": false
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 2,
+       "v": false
+      },
+      {
+       "score": 5,
+       "v": true
+      },
+      {
+       "score": 2,
+       "v": false
+      },
+      null
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Épée Lab 男子エペ映像研究",
+  "short_name": "Épée Lab",
+  "description": "男子エペの試合・レッスン動画を検索・研究するアプリ",
+  "lang": "ja",
+  "start_url": "/#/search",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#111418",
+  "theme_color": "#1d3557",
+  "icons": [
+    { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/static/icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

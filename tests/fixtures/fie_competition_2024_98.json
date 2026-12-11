@@ -1,0 +1,73 @@
+{
+ "id": 10623,
+ "competitionId": 98,
+ "season": 2024,
+ "name": "Coupe du Monde",
+ "type": "I",
+ "category": "S",
+ "competitionCategory": "A",
+ "location": "Heidenheim",
+ "federation": "GER",
+ "country": "Germany",
+ "startDate": "2024-02-22",
+ "endDate": "2024-02-23",
+ "weapon": "E",
+ "gender": "M",
+ "tableauList": [
+  {
+   "name": "Tableau of 256",
+   "suiteTableId": "SuiteTab_A",
+   "tableId": "A256",
+   "size": 256
+  },
+  {
+   "name": "Tableau of 128",
+   "suiteTableId": "SuiteTab_A",
+   "tableId": "A128",
+   "size": 128
+  },
+  {
+   "name": "Tableau of 64",
+   "suiteTableId": "SuiteTab_A",
+   "tableId": "A64",
+   "size": 64
+  },
+  {
+   "name": "Tableau of 64",
+   "suiteTableId": "SuiteTab_B",
+   "tableId": "B64",
+   "size": 64
+  },
+  {
+   "name": "Tableau of 32",
+   "suiteTableId": "SuiteTab_B",
+   "tableId": "B32",
+   "size": 32
+  },
+  {
+   "name": "Tableau of 16",
+   "suiteTableId": "SuiteTab_B",
+   "tableId": "B16",
+   "size": 16
+  },
+  {
+   "name": "Tableau of 8",
+   "suiteTableId": "SuiteTab_B",
+   "tableId": "B8",
+   "size": 8
+  },
+  {
+   "name": "Semi-finals",
+   "suiteTableId": "SuiteTab_B",
+   "tableId": "B4",
+   "size": 4
+  },
+  {
+   "name": "Final",
+   "suiteTableId": "SuiteTab_B",
+   "tableId": "B2",
+   "size": 2
+  }
+ ],
+ "hasResults": 1
+}

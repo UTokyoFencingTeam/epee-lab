@@ -1,0 +1,1069 @@
+{
+ "tableau": [
+  {
+   "suiteTableId": "SuiteTab_A",
+   "rounds": {
+    "A256": [
+     {
+      "fencer1": {
+       "name": "KOVACS Gergely",
+       "id": 49378,
+       "nationality": "HUN",
+       "isWinner": false,
+       "score": 14,
+       "flag": "HU",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "BYE",
+       "id": null,
+       "nationality": "",
+       "isWinner": false,
+       "score": null,
+       "flag": "",
+       "status": "",
+       "newStatus": ""
+      },
+      "referees": [],
+      "isBye": true
+     },
+     {
+      "fencer1": {
+       "name": "JUNG Seungho",
+       "id": 49505,
+       "nationality": "KOR",
+       "isWinner": false,
+       "score": 4,
+       "flag": "KR",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "NAKAJIMA Kou",
+       "id": 48462,
+       "nationality": "JPN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "JP",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "BANYAI Zsombor",
+       "id": 30080,
+       "nationality": "HUN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "HU",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "SALOKAS Arnas",
+       "id": 36639,
+       "nationality": "LTU",
+       "isWinner": false,
+       "score": 12,
+       "flag": "LT",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "ZHANG Qinrui",
+       "id": 61258,
+       "nationality": "CHN",
+       "isWinner": false,
+       "score": 11,
+       "flag": "CN",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "CAMPOS ZARATE Andres Felipe",
+       "id": 19216,
+       "nationality": "COL",
+       "isWinner": true,
+       "score": 15,
+       "flag": "CO",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "BUTA Levente",
+       "id": 32296,
+       "nationality": "HUN",
+       "isWinner": false,
+       "score": 10,
+       "flag": "HU",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "BYE",
+       "id": null,
+       "nationality": "",
+       "isWinner": false,
+       "score": null,
+       "flag": "",
+       "status": "",
+       "newStatus": ""
+      },
+      "referees": [],
+      "isBye": true
+     },
+     {
+      "fencer1": {
+       "name": "SYCH Yan",
+       "id": 31985,
+       "nationality": "UKR",
+       "isWinner": true,
+       "score": 10,
+       "flag": "UA",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "NURMATOV Javokhirbek",
+       "id": 32977,
+       "nationality": "UZB",
+       "isWinner": false,
+       "score": 8,
+       "flag": "UZ",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     }
+    ],
+    "A128": [
+     {
+      "fencer1": {
+       "name": "KOVACS Gergely",
+       "id": 49378,
+       "nationality": "HUN",
+       "isWinner": false,
+       "score": 14,
+       "flag": "HU",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "NAKAJIMA Kou",
+       "id": 48462,
+       "nationality": "JPN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "JP",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "BANYAI Zsombor",
+       "id": 30080,
+       "nationality": "HUN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "HU",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "CAMPOS ZARATE Andres Felipe",
+       "id": 19216,
+       "nationality": "COL",
+       "isWinner": false,
+       "score": 14,
+       "flag": "CO",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "BUTA Levente",
+       "id": 32296,
+       "nationality": "HUN",
+       "isWinner": false,
+       "score": 10,
+       "flag": "HU",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "SYCH Yan",
+       "id": 31985,
+       "nationality": "UKR",
+       "isWinner": true,
+       "score": 15,
+       "flag": "UA",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "DILIBERTO Luca",
+       "id": 40212,
+       "nationality": "ITA",
+       "isWinner": false,
+       "score": 9,
+       "flag": "IT",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "GONELL Gerard",
+       "id": 34260,
+       "nationality": "ESP",
+       "isWinner": true,
+       "score": 15,
+       "flag": "ES",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "TULEN Tristan",
+       "id": 19926,
+       "nationality": "NED",
+       "isWinner": true,
+       "score": 15,
+       "flag": "NL",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "NUNEZ Pablo",
+       "id": 33183,
+       "nationality": "CHI",
+       "isWinner": false,
+       "score": 7,
+       "flag": "CL",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "ZHANG Nicholas",
+       "id": 54730,
+       "nationality": "CAN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "CA",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "DABIJA Adrian",
+       "id": 30620,
+       "nationality": "ROU",
+       "isWinner": false,
+       "score": 10,
+       "flag": "RO",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     }
+    ],
+    "A64": [
+     {
+      "fencer1": {
+       "name": "NAKAJIMA Kou",
+       "id": 48462,
+       "nationality": "JPN",
+       "isWinner": false,
+       "score": 9,
+       "flag": "JP",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "BANYAI Zsombor",
+       "id": 30080,
+       "nationality": "HUN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "HU",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "SYCH Yan",
+       "id": 31985,
+       "nationality": "UKR",
+       "isWinner": true,
+       "score": 14,
+       "flag": "UA",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "GONELL Gerard",
+       "id": 34260,
+       "nationality": "ESP",
+       "isWinner": false,
+       "score": 11,
+       "flag": "ES",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "TULEN Tristan",
+       "id": 19926,
+       "nationality": "NED",
+       "isWinner": true,
+       "score": 15,
+       "flag": "NL",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "ZHANG Nicholas",
+       "id": 54730,
+       "nationality": "CAN",
+       "isWinner": false,
+       "score": 8,
+       "flag": "CA",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "MATSUMOTO Ryu",
+       "id": 46541,
+       "nationality": "JPN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "JP",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "TREBIS Michael",
+       "id": 52307,
+       "nationality": "GER",
+       "isWinner": false,
+       "score": 9,
+       "flag": "DE",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "YAMADA Masaru",
+       "id": 24408,
+       "nationality": "JPN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "JP",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "RUBES Martin",
+       "id": 27058,
+       "nationality": "CZE",
+       "isWinner": false,
+       "score": 7,
+       "flag": "CZ",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "KIM Jaewon",
+       "id": 38700,
+       "nationality": "KOR",
+       "isWinner": false,
+       "score": 6,
+       "flag": "KR",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "PIATTI Enrico",
+       "id": 49231,
+       "nationality": "ITA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "IT",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     }
+    ]
+   }
+  },
+  {
+   "suiteTableId": "SuiteTab_B",
+   "rounds": {
+    "B64": [
+     {
+      "fencer1": {
+       "name": "DI VEROLI Davide",
+       "id": 42541,
+       "nationality": "ITA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "IT",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "TAKAHASHI Miraku",
+       "id": 51570,
+       "nationality": "JPN",
+       "isWinner": false,
+       "score": 6,
+       "flag": "JP",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "PEREIRA Yulen",
+       "id": 26700,
+       "nationality": "ESP",
+       "isWinner": true,
+       "score": 15,
+       "flag": "ES",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "KOMATA Akira",
+       "id": 34396,
+       "nationality": "JPN",
+       "isWinner": false,
+       "score": 12,
+       "flag": "JP",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "BRINKMANN Marco",
+       "id": 32708,
+       "nationality": "GER",
+       "isWinner": false,
+       "score": 9,
+       "flag": "DE",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "PIATTI Enrico",
+       "id": 49231,
+       "nationality": "ITA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "IT",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "ARMALEO Filippo",
+       "id": 47042,
+       "nationality": "ITA",
+       "isWinner": true,
+       "score": 13,
+       "flag": "IT",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "ELSAYED Mohamed",
+       "id": 46290,
+       "nationality": "EGY",
+       "isWinner": false,
+       "score": 12,
+       "flag": "EG",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "CUOMO Valerio",
+       "id": 37711,
+       "nationality": "ITA",
+       "isWinner": false,
+       "score": 14,
+       "flag": "IT",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "SVENSSON Jonathan",
+       "id": 38901,
+       "nationality": "SWE",
+       "isWinner": true,
+       "score": 15,
+       "flag": "SE",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "BALCAR Josef",
+       "id": 35828,
+       "nationality": "CZE",
+       "isWinner": false,
+       "score": 11,
+       "flag": "CZ",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "YU Lefan",
+       "id": 48114,
+       "nationality": "CHN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "CN",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     }
+    ],
+    "B32": [
+     {
+      "fencer1": {
+       "name": "DI VEROLI Davide",
+       "id": 42541,
+       "nationality": "ITA",
+       "isWinner": false,
+       "score": 11,
+       "flag": "IT",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "PEREIRA Yulen",
+       "id": 26700,
+       "nationality": "ESP",
+       "isWinner": true,
+       "score": 15,
+       "flag": "ES",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "PIATTI Enrico",
+       "id": 49231,
+       "nationality": "ITA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "IT",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "ARMALEO Filippo",
+       "id": 47042,
+       "nationality": "ITA",
+       "isWinner": false,
+       "score": 8,
+       "flag": "IT",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "SVENSSON Jonathan",
+       "id": 38901,
+       "nationality": "SWE",
+       "isWinner": true,
+       "score": 15,
+       "flag": "SE",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "YU Lefan",
+       "id": 48114,
+       "nationality": "CHN",
+       "isWinner": false,
+       "score": 12,
+       "flag": "CN",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "VAN NUNEN David",
+       "id": 32285,
+       "nationality": "NED",
+       "isWinner": false,
+       "score": 13,
+       "flag": "NL",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "CANNONE Romain",
+       "id": 35617,
+       "nationality": "FRA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "FR",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "KURBANOV Ruslan",
+       "id": 22285,
+       "nationality": "KAZ",
+       "isWinner": false,
+       "score": 13,
+       "flag": "KZ",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "JEAN JOSEPH Kendrick",
+       "id": 43201,
+       "nationality": "FRA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "FR",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "ANDRASFI Tibor",
+       "id": 36648,
+       "nationality": "HUN",
+       "isWinner": false,
+       "score": 10,
+       "flag": "HU",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "LIMARDO GASCON Ruben",
+       "id": 10222,
+       "nationality": "VEN",
+       "isWinner": true,
+       "score": 12,
+       "flag": "VE",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     }
+    ],
+    "B16": [
+     {
+      "fencer1": {
+       "name": "PEREIRA Yulen",
+       "id": 26700,
+       "nationality": "ESP",
+       "isWinner": false,
+       "score": 14,
+       "flag": "ES",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "PIATTI Enrico",
+       "id": 49231,
+       "nationality": "ITA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "IT",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "SVENSSON Jonathan",
+       "id": 38901,
+       "nationality": "SWE",
+       "isWinner": false,
+       "score": 13,
+       "flag": "SE",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "CANNONE Romain",
+       "id": 35617,
+       "nationality": "FRA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "FR",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "JEAN JOSEPH Kendrick",
+       "id": 43201,
+       "nationality": "FRA",
+       "isWinner": false,
+       "score": 13,
+       "flag": "FR",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "LIMARDO GASCON Ruben",
+       "id": 10222,
+       "nationality": "VEN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "VE",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "LAN Minghao",
+       "id": 39355,
+       "nationality": "CHN",
+       "isWinner": false,
+       "score": 7,
+       "flag": "CN",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "VISMARA Federico",
+       "id": 32919,
+       "nationality": "ITA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "IT",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "YAMADA Masaru",
+       "id": 24408,
+       "nationality": "JPN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "JP",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "WANG Zijie",
+       "id": 40234,
+       "nationality": "CHN",
+       "isWinner": false,
+       "score": 11,
+       "flag": "CN",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "MATSUMOTO Ryu",
+       "id": 46541,
+       "nationality": "JPN",
+       "isWinner": false,
+       "score": 10,
+       "flag": "JP",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "MIDELTON Luidgi",
+       "id": 41784,
+       "nationality": "FRA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "FR",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "FREILICH Yuval Shalom",
+       "id": 24944,
+       "nationality": "ISR",
+       "isWinner": false,
+       "score": 11,
+       "flag": "IL",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "MINOBE Kazuyasu",
+       "id": 20488,
+       "nationality": "JPN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "JP",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "SVICHKAR Roman",
+       "id": 24120,
+       "nationality": "UKR",
+       "isWinner": false,
+       "score": 10,
+       "flag": "UA",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "ALLEGRE Paul",
+       "id": 32821,
+       "nationality": "FRA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "FR",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     }
+    ],
+    "B8": [
+     {
+      "fencer1": {
+       "name": "PIATTI Enrico",
+       "id": 49231,
+       "nationality": "ITA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "IT",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "CANNONE Romain",
+       "id": 35617,
+       "nationality": "FRA",
+       "isWinner": false,
+       "score": 14,
+       "flag": "FR",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "LIMARDO GASCON Ruben",
+       "id": 10222,
+       "nationality": "VEN",
+       "isWinner": false,
+       "score": 14,
+       "flag": "VE",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "VISMARA Federico",
+       "id": 32919,
+       "nationality": "ITA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "IT",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "YAMADA Masaru",
+       "id": 24408,
+       "nationality": "JPN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "JP",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "MIDELTON Luidgi",
+       "id": 41784,
+       "nationality": "FRA",
+       "isWinner": false,
+       "score": 14,
+       "flag": "FR",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "MINOBE Kazuyasu",
+       "id": 20488,
+       "nationality": "JPN",
+       "isWinner": false,
+       "score": 9,
+       "flag": "JP",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "ALLEGRE Paul",
+       "id": 32821,
+       "nationality": "FRA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "FR",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     }
+    ],
+    "B4": [
+     {
+      "fencer1": {
+       "name": "PIATTI Enrico",
+       "id": 49231,
+       "nationality": "ITA",
+       "isWinner": true,
+       "score": 15,
+       "flag": "IT",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "VISMARA Federico",
+       "id": 32919,
+       "nationality": "ITA",
+       "isWinner": false,
+       "score": 11,
+       "flag": "IT",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     },
+     {
+      "fencer1": {
+       "name": "YAMADA Masaru",
+       "id": 24408,
+       "nationality": "JPN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "JP",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "fencer2": {
+       "name": "ALLEGRE Paul",
+       "id": 32821,
+       "nationality": "FRA",
+       "isWinner": false,
+       "score": 9,
+       "flag": "FR",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "referees": []
+     }
+    ],
+    "B2": [
+     {
+      "fencer1": {
+       "name": "PIATTI Enrico",
+       "id": 49231,
+       "nationality": "ITA",
+       "isWinner": false,
+       "score": 9,
+       "flag": "IT",
+       "status": "D",
+       "newStatus": "D"
+      },
+      "fencer2": {
+       "name": "YAMADA Masaru",
+       "id": 24408,
+       "nationality": "JPN",
+       "isWinner": true,
+       "score": 15,
+       "flag": "JP",
+       "status": "V",
+       "newStatus": "V"
+      },
+      "referees": []
+     }
+    ]
+   }
+  }
+ ]
+}

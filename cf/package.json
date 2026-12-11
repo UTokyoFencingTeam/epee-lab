@@ -1,0 +1,12 @@
+{
+  "name": "epee-lab-cf",
+  "private": true,
+  "description": "Épée Lab on Cloudflare Workers (see docs/OPERATIONS.md)",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}
