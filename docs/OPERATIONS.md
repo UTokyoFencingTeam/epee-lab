@@ -5,6 +5,7 @@
 
 - サイト: https://epee-lab.utokyofencing.workers.dev
 - コード: https://github.com/UTokyoFencingTeam/epee-lab （公開。秘密情報は Secrets、データベースは暗号化して保存）
+- `UTokyoFencingTeam/epee-lab-archive`（非公開）は作り直す前の旧リポジトリです。使っていません。
 - アカウント: 部の Gmail で Cloudflare と GitHub にログイン（アドレスとパスワードは幹部で引き継ぎ）
 
 ## 全体の仕組み
