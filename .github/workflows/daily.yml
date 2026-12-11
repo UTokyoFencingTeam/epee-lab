@@ -65,6 +65,16 @@ jobs:
           cd ..
           python cli.py apply-edits /tmp/edits.json --out /tmp/edits_done.sql
 
+      - name: Import results analyzed through the Gemini web app (Mac mini)
+        run: |
+          mkdir -p /tmp/app
+          gh release download app-results -p 'app-*.json.gz.enc' -D /tmp/app 2>/dev/null || true
+          for f in /tmp/app/*.json.gz.enc; do
+            [ -f "$f" ] || continue
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in "$f" | gunzip > "${f%.gz.enc}"
+          done
+          if ls /tmp/app/*.json >/dev/null 2>&1; then python cli.py import-app /tmp/app/*.json; else echo "no web-app results"; fi
+
       - name: Daily pipeline
         run: python cli.py daily
 
@@ -89,6 +99,8 @@ jobs:
           cp /tmp/epee.db.gz.enc /tmp/epee-$d.db.gz.enc
           gh release upload db /tmp/epee.db.gz.enc /tmp/epee-$d.db.gz.enc --clobber
           gh release view db --json assets -q '.assets[].name' | grep -E '^epee-[0-9]{8}\.db\.gz\.enc$' | sort | head -n -7 | while read a; do gh release delete-asset db "$a" -y; done
+          # web-app results are now in the saved DB: remove them from the hand-off release
+          for f in /tmp/app/*.json.gz.enc; do [ -f "$f" ] && gh release delete-asset app-results "$(basename "$f")" -y; done
           # the corrections are now in the saved DB: mark them applied on the site
           if [ -s /tmp/edits_done.sql ]; then (cd cf && npx wrangler d1 execute epee-lab --remote --file /tmp/edits_done.sql); fi
 

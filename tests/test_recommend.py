@@ -1,4 +1,5 @@
 """Saved searches, personal recommendations and similar videos."""
+import json
 import os
 import tempfile
 
@@ -113,3 +114,24 @@ def test_apply_queued_catalog_edits():
     assert stats == {"applied": 1, "failed": 2}
     assert db.get().execute("SELECT summary_ja, summary_source FROM videos WHERE id=?", (vid,)).fetchone()[:] == ("管理者の要約", "manual")
     assert "WHERE id=1" in sql and "'ok " in sql and "error 400" in sql and "error 404" in sql
+
+
+def test_web_app_results_import(tmp_path, monkeypatch):
+    """A web-app reply with sloppy enums is cleaned and stored like an API result; the job closes."""
+    from epee_lab.analyze import app
+    con = db.get()
+    con.execute("INSERT INTO videos(platform_id,url,title,kind,duration_s) VALUES('appX','https://www.youtube.com/watch?v=appX','App test','match',300)")
+    vid = con.execute("SELECT id FROM videos WHERE platform_id='appX'").fetchone()[0]
+    con.execute("INSERT INTO jobs(kind,key,payload) VALUES('analyze_video',?,?)", (str(vid), json.dumps({"video_id": vid})))
+    con.commit()
+    reply = '```json\n{"is_epee_men": true, "summary_ja": "決勝", "bouts": [{"t_start": 5, "t_end": 200, "confidence": 0.9,' \
+            '"fencers": [{"side": "left", "name": "A", "hand": "R", "grip": "weird"}],' \
+            '"touches": [{"t": 10, "scorer": "left", "action": "attack!", "target": "body", "confidence": 0.9}]}]}\n```'
+    data = app.clean_match(app.parse_json(reply))
+    assert data["bouts"][0]["fencers"][0]["grip"] == "unknown" and data["bouts"][0]["touches"][0]["action"] == "other"
+    st = app.import_results([{"video_id": vid, "mode": "match", "partial": [{"s": None, "data": data}]}], con)
+    assert st == {"imported": 1, "skipped": 0, "bad": 0}
+    assert con.execute("SELECT analysis_state FROM videos WHERE id=?", (vid,)).fetchone()[0] == "done"
+    assert con.execute("SELECT status FROM jobs WHERE key=? AND kind='analyze_video'", (str(vid),)).fetchone()[0] == "done"
+    assert con.execute("SELECT COUNT(*) FROM touches t JOIN bouts b ON b.id=t.bout_id WHERE b.video_id=?", (vid,)).fetchone()[0] == 1
+    assert app.import_results([{"video_id": vid, "mode": "match", "partial": []}], con)["skipped"] == 1

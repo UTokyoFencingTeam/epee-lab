@@ -30,6 +30,7 @@ import os
 import secrets
 import sys
 import time
+from pathlib import Path
 
 from epee_lab import config, costs, db, jobs
 
@@ -236,6 +237,34 @@ def cmd_apply_edits(a):
     print(json.dumps(stats))
 
 
+def cmd_app_login(a):
+    from epee_lab.analyze import app
+    app.login()
+
+
+def cmd_app_analyze(a):
+    """Mac mini: analyze pending videos through the Gemini web app (results → data/app_results)."""
+    from epee_lab.analyze import app
+    print(json.dumps(app.run(a.max, a.minutes, a.headless), ensure_ascii=False))
+
+
+def cmd_app_export(a):
+    from epee_lab.analyze import app
+    if a.mark_sent:
+        print(json.dumps({"marked_sent": app.mark_sent(Path(a.out))}))
+    else:
+        print(json.dumps({"exported": app.export(Path(a.out))}))
+
+
+def cmd_import_app(a):
+    """Daily run: store results the Mac mini produced with the Gemini web app."""
+    from epee_lab.analyze import app
+    items = []
+    for f in a.files:
+        items += json.loads(open(f, encoding="utf-8").read())
+    print(json.dumps(app.import_results(items)))
+
+
 def cmd_daily(a):
     """Scheduled run: discovery → details → classify → linkcheck → (approved) analysis. Safe to re-run."""
     import fcntl
@@ -318,6 +347,11 @@ def main():
     sp.add_parser("daily").set_defaults(f=cmd_daily)
     sp.add_parser("backup").set_defaults(f=cmd_backup)
     sp.add_parser("strip-personal").set_defaults(f=cmd_strip_personal)
+    s = sp.add_parser("app-login"); s.set_defaults(f=cmd_app_login)
+    s = sp.add_parser("app-analyze"); s.add_argument("--max", type=int, default=30); s.add_argument("--minutes", type=int, default=600)
+    s.add_argument("--headless", action="store_true"); s.set_defaults(f=cmd_app_analyze)
+    s = sp.add_parser("app-export"); s.add_argument("--out", required=True); s.add_argument("--mark-sent", action="store_true"); s.set_defaults(f=cmd_app_export)
+    s = sp.add_parser("import-app"); s.add_argument("files", nargs="*"); s.set_defaults(f=cmd_import_app)
     s = sp.add_parser("apply-edits"); s.add_argument("file"); s.add_argument("--out", required=True); s.set_defaults(f=cmd_apply_edits)
     bc = sp.add_parser("build-catalog")
     bc.add_argument("--out", default="cf/public/data")

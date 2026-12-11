@@ -16,3 +16,6 @@ cf/node_modules/
 cf/.wrangler/
 data/backup_passphrase.txt
 data/*.bundle
+data/gemini-profile/
+data/app_results/
+data/app_queue/

@@ -308,6 +308,32 @@ def _replace_ai_bouts(con, vid: int, partial: list) -> None:
         delete_rule_bouts(con, vid)   # AI bouts supersede title-rule bouts (annotated ones survive)
 
 
+def match_windows(dur: int) -> list:
+    """(start, end) seconds of each analysis window; (None, None) = whole video."""
+    return [(None, None)] if dur <= CHUNK_S else [(s, min(dur, s + CHUNK_S + 60)) for s in range(0, min(dur, MAX_VIDEO_S), CHUNK_S)]
+
+
+def store_lesson(con, vid: int, data: dict) -> None:
+    summary = data["summary_ja"]
+    if data.get("key_points_ja"):
+        summary += "\n" + "\n".join("・" + x for x in data["key_points_ja"])
+    con.execute("UPDATE videos SET summary_ja=?, summary_source='ai', kind=CASE WHEN kind_source='manual' THEN kind ELSE ? END, "
+                "kind_source=CASE WHEN kind_source='manual' THEN kind_source ELSE 'ai' END, analysis_state='done' WHERE id=?",
+                (summary, data["kind"], vid))
+    con.execute("DELETE FROM video_tags WHERE video_id=? AND source='ai'", (vid,))
+    for tg in data.get("topics", []):
+        con.execute("INSERT OR REPLACE INTO video_tags(video_id,tag,source,confidence) VALUES(?,?,'ai',0.7)", (vid, tg))
+
+
+def store_match(con, vid: int, partial: list) -> None:
+    """partial: [{"s": window start or None, "data": match JSON}] — replaces the previous AI result."""
+    _replace_ai_bouts(con, vid, partial)
+    summaries = [w["data"].get("summary_ja", "") for w in sorted(partial, key=lambda w: w["s"] or 0)]
+    con.execute("UPDATE videos SET summary_ja=COALESCE(NULLIF(?, ''), summary_ja), "
+                "summary_source=CASE WHEN summary_source='manual' THEN summary_source ELSE 'ai' END, analysis_state='done' WHERE id=?",
+                ("\n".join(x for x in summaries if x)[:3000], vid))
+
+
 @jobs.handler("analyze_video")
 def job_analyze(p: dict, job_id: int) -> None:
     try:
@@ -333,17 +359,9 @@ def _job_analyze(p: dict, job_id: int) -> None:
         prompt = LESSON_PROMPT.format(topics=", ".join(vocab.LESSON_TOPICS))
         data = _call(url, prompt, _schema_lesson(), 0 if dur > CHUNK_S else None, min(dur, CHUNK_S) if dur > CHUNK_S else None, res, job_id,
                      video_s=min(dur or 600, CHUNK_S), pool=config.GEMINI_POOL_LESSON)
-        summary = data["summary_ja"]
-        if data.get("key_points_ja"):
-            summary += "\n" + "\n".join("・" + x for x in data["key_points_ja"])
-        con.execute("UPDATE videos SET summary_ja=?, summary_source='ai', kind=CASE WHEN kind_source='manual' THEN kind ELSE ? END, "
-                    "kind_source=CASE WHEN kind_source='manual' THEN kind_source ELSE 'ai' END, analysis_state='done' WHERE id=?",
-                    (summary, data["kind"], v["id"]))
-        con.execute("DELETE FROM video_tags WHERE video_id=? AND source='ai'", (v["id"],))
-        for tg in data.get("topics", []):
-            con.execute("INSERT OR REPLACE INTO video_tags(video_id,tag,source,confidence) VALUES(?,?,'ai',0.7)", (v["id"], tg))
+        store_lesson(con, v["id"], data)
     else:
-        windows = [(None, None)] if dur <= CHUNK_S else [(s, min(dur, s + CHUNK_S + 60)) for s in range(0, min(dur, MAX_VIDEO_S), CHUNK_S)]
+        windows = match_windows(dur)
         # Window results are checkpointed in the job payload (not the DB): a failure or quota stop
         # never wipes the previous analysis, and a resume never stores a window twice.
         partial = [w for w in (p.get("partial") or []) if isinstance(w, dict) and "data" in w]
@@ -358,13 +376,9 @@ def _job_analyze(p: dict, job_id: int) -> None:
             data = _call(url, prompt, _schema_match(), s, e, res, job_id, video_s=vs, pool=config.GEMINI_POOL_MATCH)
             partial.append({"s": s, "data": data})
             jobs.heartbeat(job_id, con, {k: x for k, x in {**p, "partial": partial}.items() if k != "resume_from"})
-        _replace_ai_bouts(con, v["id"], partial)
-        summaries = [w["data"].get("summary_ja", "") for w in sorted(partial, key=lambda w: w["s"] or 0)]
+        store_match(con, v["id"], partial)
         con.execute("UPDATE jobs SET payload=? WHERE id=?",
                     (json.dumps({k: x for k, x in p.items() if k not in ("partial", "resume_from")}), job_id))
-        con.execute("UPDATE videos SET summary_ja=COALESCE(NULLIF(?, ''), summary_ja), "
-                    "summary_source=CASE WHEN summary_source='manual' THEN summary_source ELSE 'ai' END, analysis_state='done' WHERE id=?",
-                    ("\n".join(x for x in summaries if x)[:3000], v["id"]))
     if not dur and _last_seconds[0] > 30:   # duration unknown (no YouTube key): keep the token-based estimate
         con.execute("UPDATE videos SET duration_s=? WHERE id=? AND duration_s IS NULL", (int(_last_seconds[0]), v["id"]))
     refresh_fts(con, [v["id"]])

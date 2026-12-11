@@ -1,0 +1,24 @@
+#!/bin/zsh
+# Mac mini: analyze pending videos through the Gemini web app and hand the results to the daily
+# GitHub Actions run (encrypted release asset "app-results"). Started by launchd once a day.
+set -eu
+cd "$(dirname "$0")/.."
+REPO=UTokyoFencingTeam/epee-lab
+PASS="$(sed -n 2p data/backup_passphrase.txt)"; export PASS
+mkdir -p data/app_queue
+# 1. the current queue = the DB the daily run saved last
+gh release download db -R $REPO -p epee.db.gz.enc -D data/app_queue --clobber
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:PASS -in data/app_queue/epee.db.gz.enc | gunzip > data/app_queue/epee.db
+rm data/app_queue/epee.db.gz.enc
+# 2. analyze (stops by itself at the web app's daily limit)
+EPEE_DB=data/app_queue/epee.db .venv/bin/python cli.py app-analyze --max "${APP_MAX:-40}" --minutes "${APP_MIN:-600}" || true
+# 3. hand off what is new
+ts=$(date +%Y%m%d%H%M)
+out=data/app_queue/app-$ts.json
+EPEE_DB=data/app_queue/epee.db .venv/bin/python cli.py app-export --out $out
+if [ -f $out ]; then
+  gzip -c $out | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:PASS -out $out.gz.enc
+  GH_TOKEN=$(gh auth token -u utokyofencing-jpg) gh release upload app-results -R $REPO $out.gz.enc
+  EPEE_DB=data/app_queue/epee.db .venv/bin/python cli.py app-export --out $out --mark-sent
+  rm -f $out $out.gz.enc
+fi
