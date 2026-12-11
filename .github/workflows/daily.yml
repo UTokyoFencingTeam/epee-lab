@@ -27,8 +27,8 @@ jobs:
       GEMINI_TEXT_MODEL: gemini-3.5-flash-lite
       # each model has its own free daily request quota: when one runs out the next is used,
       # so the 8 h/day YouTube allowance is used up even on days with many short videos
-      GEMINI_POOL_MATCH: gemini-3.5-flash,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-2.5-flash
-      GEMINI_POOL_LESSON: gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite
+      GEMINI_POOL_MATCH: gemini-3.5-flash,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash
+      GEMINI_POOL_LESSON: gemini-3.5-flash-lite,gemini-3.1-flash-lite
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
