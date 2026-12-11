@@ -200,6 +200,9 @@ def _call_model(model: str, url: str, prompt: str, schema: dict, start: int | No
             low = msg.lower()
             is_quota = "429" in msg or "RESOURCE_EXHAUSTED" in msg
             # quota 429s mention "plan and billing details" — they are waits, not key/project problems
+            # a pool model this key cannot use (retired, or no free-tier quota): skip it for the day
+            if not is_quota and ("NOT_FOUND" in msg or "404" in msg) and "models/" in msg:
+                raise _DailyQuota(f"{model} unavailable", 24 * 3600)
             if not is_quota and any(k in low for k in ("api key", "api_key", "billing", "consumer", "project", "service_disabled")):
                 raise jobs.Hold(f"Gemini API key/project problem: {msg[:160]}")
             if ("PERMISSION_DENIED" in msg and any(k in low for k in ("video", "file", "url", "access"))) \
