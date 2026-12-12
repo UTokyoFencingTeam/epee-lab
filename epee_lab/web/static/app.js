@@ -11,6 +11,7 @@ import { playlistsView, playlistView, shareView } from './js/playlists.js';
 import { adminView } from './js/admin.js';
 import { clubView } from './js/club.js';
 import { homeView } from './js/home.js';
+import { discordSettingsSheet } from './js/discord.js';
 
 const TITLE = 'Épée Lab';
 
@@ -208,6 +209,7 @@ function openMenu() {
         <a class="btn block" href="#/history" data-sheet-close>視聴履歴</a>
         <button type="button" class="btn block" data-act="profile">表示名を変更</button>
         <button type="button" class="btn block" data-act="password">パスワードを変更</button>
+        <button type="button" class="btn block" data-act="discord">Discord 連携</button>
         ${isAdmin() ? html`<a class="btn block" href="#/admin" data-sheet-close>管理</a>` : ''}
         <button type="button" class="btn block" data-act="logout">ログアウト</button>
       </nav>`,
@@ -215,6 +217,7 @@ function openMenu() {
       el.querySelector('[data-act="logout"]').addEventListener('click', () => { close(); logout(); });
       el.querySelector('[data-act="profile"]').addEventListener('click', () => { close(); profileSheet(); });
       el.querySelector('[data-act="password"]').addEventListener('click', () => { close(); passwordSheet(); });
+      el.querySelector('[data-act="discord"]').addEventListener('click', () => { close(); discordSettingsSheet(); });
     },
   });
 }

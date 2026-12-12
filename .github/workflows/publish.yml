@@ -4,6 +4,11 @@
 name: publish
 on:
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Deploy even with nothing to import (site code changes)"
+        type: boolean
+        default: false
 concurrency: epee-db                 # never at the same time as the daily run
 permissions:
   contents: write
@@ -32,7 +37,7 @@ jobs:
         run: |
           mkdir -p /tmp/app
           gh release download app-results -p 'app-*.json.gz.enc' -D /tmp/app 2>/dev/null || true
-          if ls /tmp/app/*.json.gz.enc >/dev/null 2>&1; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "nothing to import"; fi
+          if ls /tmp/app/*.json.gz.enc >/dev/null 2>&1 || [ "${{ inputs.force }}" = "true" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "nothing to import"; fi
 
       - if: steps.check.outputs.go
         run: pip install -r requirements.txt && npm ci --prefix cf
@@ -44,6 +49,7 @@ jobs:
           gh release download db -p epee.db.gz.enc -D data
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in data/epee.db.gz.enc | gunzip > data/epee.db
           rm data/epee.db.gz.enc
+          ls /tmp/app/*.json.gz.enc >/dev/null 2>&1 || exit 0
           for f in /tmp/app/*.json.gz.enc; do
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in "$f" | gunzip > "${f%.gz.enc}"
           done
@@ -58,7 +64,7 @@ jobs:
         run: |
           python cli.py build-catalog --out cf/public/data
           sh cf/build.sh
-          cd cf && npx wrangler deploy
+          cd cf && npx wrangler d1 execute epee-lab --remote --file schema.sql && npx wrangler deploy
 
       - name: Save the DB and clear the hand-off
         if: steps.check.outputs.go

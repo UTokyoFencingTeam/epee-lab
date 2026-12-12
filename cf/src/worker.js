@@ -231,6 +231,58 @@ route('POST', '/api/me/password', async ({ env, u, body }) => {
   return json({ ok: true }, 200, { 'set-cookie': cookieHeader(await makeToken(env, u.id, epoch)) });
 });
 
+// ---------- Discord: post a video (link + comment) to the member's own channel via its webhook ----------
+const WEBHOOK_RE = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/(\d{5,25})\/([\w-]{20,120})$/;
+const YT_RE = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/;
+route('GET', '/api/me/discord', async ({ env, u }) => {
+  const r = await env.DB.prepare('SELECT channel_name, updated_at FROM user_discord WHERE user_id=?').bind(u.id).first();
+  return json(r ? { set: true, channel_name: r.channel_name, updated_at: r.updated_at } : { set: false });
+});
+route('PUT', '/api/me/discord', async ({ env, u, body }) => {
+  const url = str(body, 'url', 300, { required: true, label: 'Webhook URL' }).split('?')[0];
+  if (!WEBHOOK_RE.test(url)) throw bad('Discord の Webhook URL（https://discord.com/api/webhooks/… ）を貼ってください');
+  const r = await fetch(url);                       // GET with the token returns the webhook (and its channel id)
+  if (!r.ok) throw bad('この Webhook URL は使えません（削除されたか、URL が途中で切れています）');
+  const w = await r.json().catch(() => ({}));
+  const name = String(w.name || '').slice(0, 80);
+  await env.DB.prepare("INSERT INTO user_discord(user_id, webhook, channel_name, updated_at) VALUES(?,?,?,datetime('now')) " +
+    "ON CONFLICT(user_id) DO UPDATE SET webhook=excluded.webhook, channel_name=excluded.channel_name, updated_at=excluded.updated_at")
+    .bind(u.id, url, name).run();
+  return json({ set: true, channel_name: name });
+});
+route('DELETE', '/api/me/discord', async ({ env, u }) => {
+  await env.DB.prepare('DELETE FROM user_discord WHERE user_id=?').bind(u.id).run();
+  return json({ set: false });
+});
+route('POST', '/api/discord/post', async ({ env, u, body }) => {
+  const row = await env.DB.prepare('SELECT * FROM user_discord WHERE user_id=?').bind(u.id).first();
+  if (!row) throw bad('先にメニューの「Discord 連携」で自分のチャンネルを登録してください');
+  const m = YT_RE.exec(str(body, 'url', 500, { required: true }));
+  if (!m) throw bad('YouTube の動画だけ投稿できます');
+  const t = body.t === undefined || body.t === null || body.t === '' ? 0 : Math.max(0, int(body.t, 't'));
+  const comment = str(body, 'comment', 1500);
+  const title = str(body, 'title', 300);
+  const page = str(body, 'page', 500);
+  // flood guard: at most 20 posts per 10 minutes per member
+  const recent = row.posted_at && Date.parse(row.posted_at.replace(' ', 'T') + 'Z') > Date.now() - 600e3 ? row.n_recent : 0;
+  if (recent >= 20) throw new HttpError(429, '短い時間に投稿しすぎです。少し待ってからもう一度どうぞ');
+  const yt = `https://www.youtube.com/watch?v=${m[1]}${t ? `&t=${t}s` : ''}`;
+  const lines = [comment, title && !comment.includes(title) ? `**${title.replace(/[*_~`|]/g, '')}**` : '', yt,
+    page && /^https:\/\/[^\s<>]+$/.test(page) ? `Épée Lab: <${page}>` : ''].filter(Boolean);
+  let r;
+  try {
+    r = await fetch(row.webhook + '?wait=true', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ content: lines.join('\n').slice(0, 1990), username: String(u.display_name || u.username).slice(0, 80),
+        allowed_mentions: { parse: [] } }),
+    });
+  } catch { throw new HttpError(502, 'Discord に接続できませんでした。少し待ってからもう一度どうぞ'); }
+  if (r.status === 404 || r.status === 401) throw bad('登録した Webhook が使えなくなっています。「Discord 連携」で登録し直してください');
+  if (!r.ok) throw new HttpError(502, `Discord に投稿できませんでした（${r.status}）`);
+  await env.DB.prepare("UPDATE user_discord SET posted_at=datetime('now'), n_recent=? WHERE user_id=?").bind(recent + 1, u.id).run();
+  return json({ ok: true });
+});
+
 // one round trip with everything personal the browser needs to render search / home / recommendations
 route('GET', '/api/state', async ({ env, u }) => {
   const [fav, hidden, hist, saved, pop, replies, clubNew, myNotes] = await env.DB.batch([

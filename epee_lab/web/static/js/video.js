@@ -12,6 +12,7 @@ import {
 } from './components.js';
 import { reasonLine } from './home.js';
 import { createPlayer, destroyPlayer, curTime } from './player.js';
+import { discordStatus, shareSheet, postToDiscord, discordCheck } from './discord.js';
 
 const HISTORY_EVERY_MS = 15000;
 
@@ -28,7 +29,8 @@ export async function videoView(root, { id }, query, ctx) {
   const body = root.querySelector('.vbody');
 
   let d;
-  try { d = await api(`/api/videos/${encodeURIComponent(id)}`); }
+  let dst = { set: false };
+  try { [d, dst] = await Promise.all([api(`/api/videos/${encodeURIComponent(id)}`), discordStatus()]); }
   catch (e) { if (ctx.alive) setHTML(body, errorHtml(e)); return; }
   if (!ctx.alive) return;
   document.title = `${d.video.title} - Épée Lab`;
@@ -120,6 +122,7 @@ export async function videoView(root, { id }, query, ctx) {
           <div class="row">
             <button type="button" class="btn small" data-act="note-t" aria-label="メモの位置を現在位置に更新">位置 ${fmtT(noteT ?? curTime())}</button>
             ${sharedCheck(sharedOn)}
+            ${discordCheck(dst)}
             <span class="spacer"></span>
             <button class="btn primary">メモを追加</button>
           </div>
@@ -466,12 +469,14 @@ export async function videoView(root, { id }, query, ctx) {
       submitLabel: 'メモを追加',
       fields: html`<div class="field"><label for="nh-b">${isClub ? 'アドバイス・気づいたこと' : '気づいたこと'}</label>
           <textarea id="nh-b" name="body" rows="4" required></textarea></div>
-        ${sharedCheck(sharedOn)}`,
+        ${sharedCheck(sharedOn)}
+        ${discordCheck(dst)}`,
       async onSubmit(fd) {
         const text = String(fd.get('body') || '').trim();
         if (!text) throw new Error('メモを入力してください');
         sharedOn = !!fd.get('shared');
         await api('/api/notes', { method: 'POST', body: { video_id: vid, t, body: text, shared: sharedOn } });
+        if (fd.get('discord')) await noteToDiscord(text, t);
         toast(sharedOn ? 'メモを追加しました（みんなに公開）' : 'メモを追加しました（自分だけ）');
         reload();
       },
@@ -528,6 +533,13 @@ export async function videoView(root, { id }, query, ctx) {
   // ---------- events ----------
   const confirmDel = (what) => window.confirm(`${what}を削除しますか？`);
   const act = async (fn) => { try { await fn(); } catch (e) { errToast(e); } };
+  const noteToDiscord = async (text, t) => {
+    try {
+      await postToDiscord({ url: d.video.url, title: d.video.title, comment: text, t,
+        page: `${location.origin}${location.pathname}#/video/${vid}${t ? '?t=' + t : ''}` });
+      toast('Discord にも投稿しました');
+    } catch (e) { errToast(e); }
+  };
 
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
@@ -537,7 +549,9 @@ export async function videoView(root, { id }, query, ctx) {
     switch (a) {
       case 'share': {
         const t = curTime();
-        shareLink(d.video.title, `${location.origin}${location.pathname}#/video/${vid}${t ? '?t=' + t : ''}`);
+        const page = `${location.origin}${location.pathname}#/video/${vid}${t ? '?t=' + t : ''}`;
+        if (/youtu/.test(d.video.url || '')) shareSheet({ title: d.video.title, url: d.video.url, page, t });
+        else shareLink(d.video.title, page);
         break;
       }
       case 'addpl': playlistSheet(); break;
@@ -590,7 +604,9 @@ export async function videoView(root, { id }, query, ctx) {
       if (!bodyText) { toast('メモを入力してください', 'error'); return; }
       act(async () => {
         sharedOn = !!fd.get('shared');
-        await api('/api/notes', { method: 'POST', body: { video_id: vid, t: noteT ?? curTime(), body: bodyText, shared: sharedOn } });
+        const nt = noteT ?? curTime();
+        await api('/api/notes', { method: 'POST', body: { video_id: vid, t: nt, body: bodyText, shared: sharedOn } });
+        if (fd.get('discord')) await noteToDiscord(bodyText, nt);
         noteT = null;
         toast(sharedOn ? 'メモを追加しました（みんなに公開）' : 'メモを追加しました（自分だけ）');
         reload();

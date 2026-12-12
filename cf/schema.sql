@@ -127,3 +127,13 @@ CREATE TABLE IF NOT EXISTS catalog_edits (
   applied_at TEXT,
   result TEXT
 );
+
+-- Discord: each member may register the webhook of their own channel; "share" / notes then post there.
+CREATE TABLE IF NOT EXISTS user_discord (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  webhook TEXT NOT NULL,                  -- https://discord.com/api/webhooks/<id>/<token> (never sent back to the browser)
+  channel_name TEXT,
+  posted_at TEXT,                         -- last post (simple flood guard)
+  n_recent INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT DEFAULT (datetime('now'))
+);
