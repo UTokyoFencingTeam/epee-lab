@@ -214,3 +214,4 @@ def test_screen_sport_fencing_rules():
     assert screen.rule(v("Men's Epee Final", "USA Fencing")) is None
     # a fencing club that mentions esports in the description is not dropped
     assert screen.rule(v("Epee lesson apex of the lunge", "Club", "fencing lesson")) is None
+    assert screen.rule(v("エペ女子のみなさん！ミラージュってどうなんですかｗｗ【 APEX のったん エペ解説 】")) == 1

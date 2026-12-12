@@ -20,6 +20,8 @@ FENCING = re.compile(
     r"fenc|escrim|scherm|esgrim|fecht|szerm|šerm|skerm|vívás|フェンシング|击剑|擊劍|펜싱|фехтов|"
     r"\bFIE\b|\bNAC\b|\bSYC\b|\bRJCC?\b|\bJO\b.*\b(?:epee|épée)|インカレ.*エペ|エペ.*(?:男子|女子|全日本|インカレ|ジュニア|国体|高校|大学|選手権)|"
     r"(?:男子|女子|全日本|インカレ|ジュニア|国体|高校|大学|選手権).*エペ", re.I)
+# words only sport fencing uses (「エペ」 alone is not one: Apex Legends players say it too)
+STRONG = re.compile(r"fenc|escrim|scherm|esgrim|fecht|szerm|šerm|skerm|vívás|フェンシング|击剑|擊劍|펜싱|фехтов|\bFIE\b", re.I)
 OFFTOPIC = re.compile(
     r"apex|エーペックス|エイペックス|\balgs\b|エペ解説|プレデター|ランクマ|キーマウ|r-?99|レヴナント|フォートナイト|fortnite|valorant|ヴァロ|"
     r"cod mobile|bannerlord|assassin'?s creed|where ?winds ?meet|binding of isaac|minecraft|マイクラ|ゲーム実況|e-?sports?|eスポーツ|"
@@ -34,7 +36,7 @@ def _text(v) -> str:
 def rule(v) -> int | None:
     """1 when clearly not sport fencing, None when undecided."""
     head = f"{v['title'] or ''} {v['channel_title'] or ''}"
-    if OFFTOPIC.search(head) and not FENCING.search(re.sub(OFFTOPIC, " ", _text(v))):
+    if OFFTOPIC.search(head) and not STRONG.search(re.sub(OFFTOPIC, " ", _text(v))):
         return 1
     return None
 
@@ -103,8 +105,8 @@ def run(max_requests: int = 20, batch_size: int = 150, use_ai: bool = True) -> d
     for v in rows:
         if rule(v) == 1:
             con.execute("UPDATE videos SET not_fencing=1 WHERE id=?", (v["id"],)); st["rule"] += 1
-        elif not FENCING.search(_text(v)):
-            unsure.append(v)
+        elif not FENCING.search(_text(v)) or OFFTOPIC.search(_text(v)):
+            unsure.append(v)   # no fencing word, or fencing words next to HEMA / kendo / games: let the AI read it
     con.commit()
     while use_ai and unsure and st["requests"] < max_requests and config.GEMINI_API_KEY:
         batch, unsure = unsure[:batch_size], unsure[batch_size:]

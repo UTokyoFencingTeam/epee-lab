@@ -51,7 +51,7 @@ def _build(con) -> Index:
             "v.channel_id, v.analysis_state, COALESCE(v.event_year, c.year, CAST(substr(v.published_at,1,4) AS INT)) yr "
             "FROM videos v LEFT JOIN competitions c ON c.id=v.competition_id "
             "WHERE v.duplicate_of IS NULL AND v.kind IN ('match','lesson','tactics') AND v.is_epee_men IS NOT 0 "
-            "AND v.status NOT IN ('dead','private')"):
+            "AND v.status NOT IN ('dead','private') AND v.not_fencing IS NOT 1"):
         fs = {f"kind:{r['kind']}"}
         if r["lang_main"]:
             fs.add(f"lang:{r['lang_main']}")
@@ -84,7 +84,8 @@ def _build(con) -> Index:
             fs.add(f"tag:{r['tag']}")
     for r in con.execute("SELECT id, name FROM competitions"):
         names[f"comp:{r['id']}"] = r["name"]
-    for r in con.execute("SELECT channel_id, MAX(channel_title) t FROM videos WHERE channel_id IS NOT NULL GROUP BY channel_id"):
+    for r in con.execute("SELECT channel_id, MAX(channel_title) t FROM videos WHERE channel_id IS NOT NULL AND not_fencing IS NOT 1 "
+                         "GROUP BY channel_id"):
         names[f"ch:{r['channel_id']}"] = r["t"]
     df: Counter = Counter()
     for fs in feats.values():
