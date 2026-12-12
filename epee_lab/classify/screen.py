@@ -70,6 +70,9 @@ def _ask(batch: list) -> dict[int, bool]:
                 else:
                     time.sleep(30)
                 continue
+            if any(x in msg for x in ("503", "500", "UNAVAILABLE", "INTERNAL", "overloaded")):
+                time.sleep(10)
+                continue   # busy model: try the next one
             raise
         um = resp.usage_metadata
         costs.record("gemini", model, (um.prompt_token_count or 0) if um else 0, (um.candidates_token_count or 0) if um else 0,
