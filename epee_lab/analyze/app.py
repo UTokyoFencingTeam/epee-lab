@@ -21,7 +21,8 @@ ROOT = Path(config.__file__).resolve().parent.parent
 RESULTS = ROOT / "data" / "app_results"
 PROFILE = ROOT / "data" / "gemini-profile"
 APP_URL = "https://gemini.google.com/app"
-APP_MODE = __import__("os").environ.get("EPEE_APP_MODE", "")   # e.g. "Neon" (the app's model picker); "" = auto
+APP_MODE = __import__("os").environ.get("EPEE_APP_MODE", "自動")   # the app's model picker ("自動" = auto, "Neon", ...);
+# always set explicitly: the app remembers the last mode chosen on the account
 LIMIT_HINTS = ("上限に達し", "制限に達し", "reached your limit", "limit reached", "try again later", "後でもう一度")
 
 
