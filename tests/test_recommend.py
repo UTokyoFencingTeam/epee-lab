@@ -229,3 +229,5 @@ def test_fie_channel_event_codes():
     from epee_lab.classify.rules import fie_code
     assert fie_code("Teach me 3 tips") is None and fie_code("Give me final advice") is None
     assert fie_code("5032011 ms GP individual Budapest") == 0
+    assert fie_code("2021 151 T04 02 F S Individual Budapest HUN WC PODIUM BERDER FRA vs YOON KOR") == 0
+    assert fie_code("2021 T08 M E Individual Kazan WC") == 1

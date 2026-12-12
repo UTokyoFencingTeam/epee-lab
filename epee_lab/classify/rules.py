@@ -81,13 +81,13 @@ def _strip_accents(s: str) -> str:
 # "2018 Wuxi World Championships - MF Ind", "EW Team champion" (gender + weapon, or weapon + gender)
 FIE_CODE = re.compile(r"(?<![A-Za-z])(ME|MF|MS|WE|WF|WS|EW)(?=[\s_]+(?i:gp|chm|chz|ind\w*|team|zone\w*|wch|wc|world|europe\w*|"
                       r"semi\w*|final\w*|podium|champion\w*|t\d+|\d))|\d{7,8}[\s_]+(me|mf|ms|we|wf|ws)[\s_]")
-FIE_FE = re.compile(r"\bFE ([MW]) ([EFS])\b")
+FIE_FE = re.compile(r"\bFE ([MW]) ([EFS])\b|\b([MFW]) ([EFS]) (?=Individual|Team)")
 
 
 def fie_code(t: str) -> int | None:
     m = FIE_FE.search(t)
     if m:
-        c = m.group(1) + m.group(2)
+        c = ((m.group(1) or m.group(3)).replace("F", "W")) + (m.group(2) or m.group(4))
     else:
         x = FIE_CODE.search(t)
         c = (x.group(1) or x.group(2)).upper() if x else ""

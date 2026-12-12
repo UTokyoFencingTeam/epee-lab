@@ -114,6 +114,14 @@ def run(max_requests: int = 20, batch_size: int = 150, use_ai: bool = True) -> d
         if me is not None:
             con.execute("UPDATE videos SET is_epee_men=?, weapon_conf=?, epee_source='rule' WHERE id=?", (me, conf, v["id"]))
             st["weapon_rule"] += 1
+    # FIE event codes are exact: they win over earlier title guesses (rule or the title-reading AI)
+    from .rules import fie_code
+    for v in con.execute("SELECT id, title, is_epee_men FROM videos WHERE kind!='club' AND (COALESCE(epee_source,'rule')='rule' "
+                         "OR epee_note='judged from title/description')").fetchall():
+        fc = fie_code(v["title"] or "")
+        if fc is not None and fc != v["is_epee_men"]:
+            con.execute("UPDATE videos SET is_epee_men=?, weapon_conf=0.9, epee_source='rule' WHERE id=?", (fc, v["id"]))
+            st["weapon_rule"] += 1
     con.commit()
     rows = con.execute("SELECT * FROM videos WHERE not_fencing IS NULL AND kind != 'club'").fetchall()
     unsure = []
