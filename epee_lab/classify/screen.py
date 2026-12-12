@@ -40,7 +40,7 @@ def rule(v) -> int | None:
 
 
 PROMPT = """You screen a database of YouTube videos for a sport fencing (Olympic-style épée / foil / sabre) research site.
-For each video below (id | channel | title), decide whether it is about modern sport fencing: competitions, bouts,
+For each video below (id | channel | title | start of description), decide whether it is about modern sport fencing: competitions, bouts,
 lessons, training, footwork, tactics, rules, referees, fencers, clubs or fencing equipment.
 NOT sport fencing: video games (in Japanese 「エペ」 is also slang for the game Apex Legends), HEMA / historical / longsword,
 stage combat, kendo, iaido, kyudo, archery, sports chanbara, taekwondo and other sports, katana / sword reviews or making,
@@ -55,7 +55,8 @@ def _ask(batch: list) -> dict[int, bool]:
     from google.genai import types
     from ..analyze import gemini as G
     client = G._client()
-    rows = "\n".join(f"{v['id']} | {(v['channel_title'] or '')[:60]} | {(v['title'] or '')[:150]}" for v in batch)
+    rows = "\n".join(f"{v['id']} | {(v['channel_title'] or '')[:60]} | {(v['title'] or '')[:150]} | "
+                     f"{' '.join((v['description'] or '').split())[:160]}" for v in batch)
     schema = {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "fencing": {"type": "boolean"}},
                                          "required": ["id", "fencing"]}}
     cfg = types.GenerateContentConfig(response_mime_type="application/json", response_schema=schema, temperature=0)
@@ -94,6 +95,9 @@ def run(max_requests: int = 20, batch_size: int = 150, use_ai: bool = True) -> d
     db.init_db()   # adds the not_fencing column on older DBs
     con = db.get()
     st = {"rule": 0, "ai_checked": 0, "ai_excluded": 0, "requests": 0}
+    # a person or a full analysis already said men's épée: trust that over a title-only judgment
+    st["kept_confirmed"] = con.execute("UPDATE videos SET not_fencing=0 WHERE is_epee_men=1 AND epee_source IN ('ai','manual','verified') "
+                                       "AND not_fencing IS NOT 0").rowcount
     rows = con.execute("SELECT * FROM videos WHERE not_fencing IS NULL AND kind != 'club'").fetchall()
     unsure = []
     for v in rows:
