@@ -353,7 +353,31 @@ def run(max_videos: int = 30, max_minutes: int = 600, headless: bool = False) ->
             time.sleep(2)
     finally:
         app.close()
+    if str(stats["stopped"] or "").startswith("app limit"):
+        note_limit(stats["stopped"])
     return stats
+
+
+# The web app has a usage window of a few hours (plus a weekly one). When it says the limit is
+# reached, remember until when, so the scheduled runs (hourly) skip without touching anything.
+LIMIT_FILE = Path(__file__).resolve().parents[2] / "data" / "app_queue" / "limit_until"
+
+
+def note_limit(msg: str, now: float | None = None) -> float:
+    import datetime as dt
+    now = time.time() if now is None else now
+    until = now + 3600
+    m = re.search(r"(\d{1,2})[:：](\d{2})", msg or "")
+    if m and int(m.group(1)) < 24:
+        base = dt.datetime.fromtimestamp(now)
+        t = base.replace(hour=int(m.group(1)), minute=int(m.group(2)), second=0, microsecond=0)
+        if t.timestamp() <= now:
+            t += dt.timedelta(days=1)
+        if t.timestamp() - now <= 8 * 3600:
+            until = t.timestamp() + 120
+    LIMIT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    LIMIT_FILE.write_text(str(int(until)))
+    return until
 
 
 def login() -> None:

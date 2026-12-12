@@ -4,12 +4,17 @@
 set -eu
 cd "$(dirname "$0")/.."
 # one run at a time (launchd starts it several times a day; a run ends at the app's daily limit)
+# the web app said its usage window is used up: wait for the reset without downloading anything
+if [ -f data/app_queue/limit_until ] && [ "$(date +%s)" -lt "$(cat data/app_queue/limit_until)" ]; then
+  echo "$(date '+%m-%d %H:%M') app limit until $(date -r "$(cat data/app_queue/limit_until)" '+%H:%M')"; exit 0
+fi
 mkdir data/app_queue/.lock 2>/dev/null || { echo "already running"; exit 0; }
 trap 'rmdir data/app_queue/.lock' EXIT
 REPO=UTokyoFencingTeam/epee-lab
 PASS="$(sed -n 2p data/backup_passphrase.txt)"; export PASS
 mkdir -p data/app_queue
 # 1. the current queue = the DB the daily run saved last
+echo "=== $(date '+%m-%d %H:%M') run"
 gh release download db -R $REPO -p epee.db.gz.enc -D data/app_queue --clobber
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:PASS -in data/app_queue/epee.db.gz.enc | gunzip > data/app_queue/epee.db
 rm data/app_queue/epee.db.gz.enc
