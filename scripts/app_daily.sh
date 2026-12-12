@@ -1,8 +1,11 @@
 #!/bin/zsh
 # Mac mini: analyze pending videos through the Gemini web app and hand the results to the daily
-# GitHub Actions run (encrypted release asset "app-results"). Started by launchd once a day.
+# GitHub Actions run (encrypted release asset "app-results"). Started by launchd several times a day.
 set -eu
 cd "$(dirname "$0")/.."
+# one run at a time (launchd starts it several times a day; a run ends at the app's daily limit)
+mkdir data/app_queue/.lock 2>/dev/null || { echo "already running"; exit 0; }
+trap 'rmdir data/app_queue/.lock' EXIT
 REPO=UTokyoFencingTeam/epee-lab
 PASS="$(sed -n 2p data/backup_passphrase.txt)"; export PASS
 mkdir -p data/app_queue

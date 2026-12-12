@@ -135,9 +135,12 @@ class GeminiApp:
             return False
         return "accounts.google.com" not in self.page.url and not self.page.locator("a[href*='ServiceLogin']").count()
 
-    def select_mode(self, name: str) -> None:
+    def new_page(self):
+        return self.ctx.new_page()
+
+    @staticmethod
+    def select_mode(p, name: str) -> None:
         """Pick a model in the app's mode menu (e.g. "Neon"); raise if it is missing or locked."""
-        p = self.page
         btn = p.locator("button[aria-label*='モード選択'], button[aria-label*='mode picker' i]").first
         btn.wait_for(state="visible", timeout=30000)
         if name.lower() in (btn.get_attribute("aria-label") or "").lower():
@@ -150,37 +153,50 @@ class GeminiApp:
         if name.lower() not in (btn.get_attribute("aria-label") or "").lower():
             raise RuntimeError(f"app mode {name} could not be selected")
 
-    def ask(self, prompt: str, timeout_s: int = 600) -> str:
-        p = self.page
-        p.goto(APP_URL, wait_until="domcontentloaded")          # a fresh chat for every request
+    def submit(self, p, prompt: str) -> int:
+        """Send prompt in a fresh chat on page p; returns the response count before sending."""
+        p.goto(APP_URL, wait_until="domcontentloaded")
         if APP_MODE:
-            self.select_mode(APP_MODE)
+            self.select_mode(p, APP_MODE)
         box = p.locator("rich-textarea div.ql-editor").first   # a locator re-finds the box if the page re-renders it
         box.wait_for(state="visible", timeout=30000)
-        time.sleep(3)
+        time.sleep(2)
         n0 = p.locator("model-response").count()
         box.click()
         p.keyboard.insert_text(prompt)
-        time.sleep(1.0)
+        time.sleep(0.5)
         p.keyboard.press("Enter")
         t1 = time.time()                       # (the page's Trusted Types policy forbids wait_for_function strings)
         while p.locator("model-response").count() <= n0:
             if time.time() - t1 > 60:
                 raise TimeoutError("prompt was not sent")
             time.sleep(1)
-        last, stable, t0 = "", 0, time.time()
+        return n0
+
+    @staticmethod
+    def poll(p, state: dict):
+        """Reply text once complete, else None. state keeps last text / stable count between polls."""
+        resp = p.locator("model-response").last
+        text = resp.inner_text()
+        if any(h in text for h in LIMIT_HINTS) and "{" not in text:
+            raise AppLimit(text[:200])
+        done = resp.locator("button[aria-label='良い回答'], button[aria-label='Good response']").count() > 0
+        state["stable"] = state.get("stable", 0) + 1 if text and text == state.get("last") else 0
+        state["last"] = text
+        if (done and "```" not in text[-3:]) or state["stable"] >= 10:
+            code = resp.locator("pre")
+            return code.last.inner_text() if code.count() else text
+        return None
+
+    def ask(self, prompt: str, timeout_s: int = 600) -> str:
+        """One prompt, waiting for the reply (single-page use)."""
+        self.submit(self.page, prompt)
+        st, t0 = {}, time.time()
         while time.time() - t0 < timeout_s:
             time.sleep(3)
-            resp = p.locator("model-response").last
-            text = resp.inner_text()
-            done = resp.locator("button[aria-label='良い回答'], button[aria-label='Good response']").count() > 0
-            if any(h in text for h in LIMIT_HINTS) and "{" not in text:
-                raise AppLimit(text[:200])
-            stable = stable + 1 if text == last and text else 0
-            last = text
-            if (done and "```" not in text[-3:]) or stable >= 10:
-                code = resp.locator("pre")
-                return code.last.inner_text() if code.count() else text
+            r = self.poll(self.page, st)
+            if r is not None:
+                return r
         raise TimeoutError("web app reply timed out")
 
 
@@ -204,37 +220,35 @@ def _no_analysis(d: dict) -> bool:
     return d.get("is_epee_men") is None and not d.get("bouts")
 
 
-def _ask(app: "GeminiApp", prompt: str, clean, tries: int = 3) -> dict:
-    """Auto mode sometimes routes to a model that cannot open YouTube ("cannot access the video")
-    or replies without JSON: ask again in a fresh chat."""
-    err = None
-    for _ in range(tries):
-        try:
-            d = clean(parse_json(app.ask(prompt)))
-            if clean is clean_match and _no_analysis(d):
-                raise ValueError("reply without any analysis: " + d["summary_ja"][:80])
-            return d
-        except (ValueError, json.JSONDecodeError) as e:
-            err = e
-            time.sleep(random.uniform(10, 20))
-    raise err
-
-
-def analyze_one(app: GeminiApp, v) -> dict:
+def _steps(v) -> list:
+    """(window start, prompt, cleaner) for each request a video needs."""
     url, dur = v["url"], v["duration_s"] or 0
     if v["kind"] in ("lesson", "tactics"):
-        return {"video_id": v["id"], "mode": "lesson", "data": _ask(app, lesson_prompt(url), clean_lesson)}
-    partial = [{"s": s, "data": _ask(app, match_prompt(url, s, e), clean_match)} for s, e in G.match_windows(dur)]
-    return {"video_id": v["id"], "mode": "match", "partial": partial}
+        return [(None, lesson_prompt(url), clean_lesson)]
+    return [(s, match_prompt(url, s, e), clean_match) for s, e in G.match_windows(dur)]
+
+
+def _read(text: str, clean) -> dict:
+    d = clean(parse_json(text))
+    if clean is clean_match and _no_analysis(d):
+        # auto mode sometimes routes to a model that cannot open YouTube: worth asking again
+        raise ValueError("reply without any analysis: " + d["summary_ja"][:80])
+    return d
+
+
+TABS = int(__import__("os").environ.get("EPEE_APP_TABS", "3"))
+TRIES = 3          # per request; a fresh chat each time
+REPLY_TIMEOUT = 600
 
 
 def run(max_videos: int = 30, max_minutes: int = 600, headless: bool = False) -> dict:
-    """Analyze up to max_videos pending videos through the web app. Stops at the app's limit."""
+    """Analyze up to max_videos pending videos through the web app, TABS requests at a time.
+    Stops at the app's daily limit."""
     RESULTS.mkdir(parents=True, exist_ok=True)
     con = db.get()
-    todo = pending(con, max_videos)
-    stats = {"done": 0, "failed": 0, "stopped": None}
-    if not todo:
+    queue = list(pending(con, max_videos))
+    stats = {"done": 0, "failed": 0, "requests": 0, "stopped": None}
+    if not queue:
         return stats
     app = GeminiApp(headless=headless)
     t_end = time.time() + max_minutes * 60
@@ -242,24 +256,83 @@ def run(max_videos: int = 30, max_minutes: int = 600, headless: bool = False) ->
         if not app.signed_in():
             stats["stopped"] = "not signed in: run `cli.py app-login`"
             return stats
-        for v in todo:
+        slots = [{"page": app.page}] + [{"page": app.new_page()} for _ in range(max(1, TABS) - 1)]
+
+        def send(sl):
+            s, prompt, clean = sl["steps"][len(sl["partial"])]
+            sl.update(poll={}, sent=time.time())
+            stats["requests"] += 1
+            app.submit(sl["page"], prompt)
+
+        def finish(sl, ok, err=None):
+            v = sl.pop("v")
+            if ok:
+                if v["kind"] in ("lesson", "tactics"):
+                    res = {"video_id": v["id"], "mode": "lesson", "data": sl["partial"][0]["data"]}
+                else:
+                    res = {"video_id": v["id"], "mode": "match", "partial": sl["partial"]}
+                res["analyzed_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+                (RESULTS / f"{v['id']}.json").write_text(json.dumps(res, ensure_ascii=False))
+                stats["done"] += 1
+                print(f"video {v['id']} ok ({stats['done']} done, {stats['requests']} requests)", flush=True)
+            else:
+                stats["failed"] += 1
+                print(f"video {v['id']}: {type(err).__name__}: {str(err)[:150]}", flush=True)
+
+        def attempt_failed(sl, err):
+            sl["tries"] += 1
+            if sl["tries"] >= TRIES:
+                finish(sl, False, err)
+            else:
+                try:
+                    send(sl)
+                except AppLimit:
+                    raise
+                except Exception as e:  # noqa: BLE001
+                    attempt_failed(sl, e)
+
+        while (queue or any("v" in sl for sl in slots)) and not stats["stopped"]:
             if time.time() > t_end:
                 stats["stopped"] = "time cap"
                 break
-            try:
-                res = analyze_one(app, v)
-            except AppLimit as e:
-                stats["stopped"] = f"app limit: {e}"
-                break
-            except Exception as e:  # noqa: BLE001 — one bad reply must not stop the batch
-                stats["failed"] += 1
-                print(f"video {v['id']}: {type(e).__name__}: {str(e)[:150]}", flush=True)
-                continue
-            res["analyzed_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
-            (RESULTS / f"{v['id']}.json").write_text(json.dumps(res, ensure_ascii=False))
-            stats["done"] += 1
-            print(f"video {v['id']} ok ({stats['done']}/{len(todo)})", flush=True)
-            time.sleep(random.uniform(40, 90))   # human-like pace
+            for sl in slots:
+                try:
+                    if "v" not in sl:
+                        if not queue:
+                            continue
+                        v = queue.pop(0)
+                        sl.update(v=v, steps=_steps(v), partial=[], tries=0)
+                        try:
+                            send(sl)
+                        except AppLimit:
+                            raise
+                        except Exception as e:  # noqa: BLE001
+                            attempt_failed(sl, e)
+                        time.sleep(random.uniform(2, 5))
+                        continue
+                    text = app.poll(sl["page"], sl["poll"])
+                    if text is None:
+                        if time.time() - sl["sent"] > REPLY_TIMEOUT:
+                            attempt_failed(sl, TimeoutError("web app reply timed out"))
+                        continue
+                    s, _, clean = sl["steps"][len(sl["partial"])]
+                    try:
+                        sl["partial"].append({"s": s, "data": _read(text, clean)})
+                    except (ValueError, json.JSONDecodeError) as e:
+                        attempt_failed(sl, e)
+                        continue
+                    sl["tries"] = 0
+                    if len(sl["partial"]) == len(sl["steps"]):
+                        finish(sl, True)
+                    else:
+                        send(sl)
+                except AppLimit as e:
+                    stats["stopped"] = f"app limit: {e}"
+                    break
+                except Exception as e:  # noqa: BLE001 — page trouble: count as a failed attempt
+                    if "v" in sl:
+                        attempt_failed(sl, e)
+            time.sleep(2)
     finally:
         app.close()
     return stats
