@@ -267,8 +267,8 @@ route('POST', '/api/discord/post', async ({ env, u, body }) => {
   const recent = row.posted_at && Date.parse(row.posted_at.replace(' ', 'T') + 'Z') > Date.now() - 600e3 ? row.n_recent : 0;
   if (recent >= 20) throw new HttpError(429, '短い時間に投稿しすぎです。少し待ってからもう一度どうぞ');
   const yt = `https://www.youtube.com/watch?v=${m[1]}${t ? `&t=${t}s` : ''}`;
-  const lines = [comment, title && !comment.includes(title) ? `**${title.replace(/[*_~`|]/g, '')}**` : '', yt,
-    page && /^https:\/\/[^\s<>]+$/.test(page) ? `Épée Lab: <${page}>` : ''].filter(Boolean);
+  // same shape members already use in their channels: the link (Discord shows the YouTube card), a blank line, the comment
+  const lines = [yt, comment ? '\n' + comment : ''].filter(Boolean);
   let r;
   try {
     r = await fetch(row.webhook + '?wait=true', {
