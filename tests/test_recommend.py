@@ -185,3 +185,20 @@ def test_app_takes_short_videos_api_long_ones():
     G.reprioritize(con)
     assert pr(rows["shortV"]) < pr(rows["longV"])
     assert rows["longV"] not in [r["id"] for r in app.pending(con, 1000)]
+
+
+def test_long_foreign_domestic_streams_go_last():
+    from epee_lab.analyze import gemini as G
+    con = db.get()
+    ids = {}
+    for pid, level, lang, title in (("lgIntl", "WC", "en", "Berne WC"), ("lgJpn", "NATIONAL", "ja", "全日本選手権"),
+                                    ("lgPol", "NATIONAL", "pl", "Mistrzostwa Polski")):
+        con.execute("INSERT INTO videos(platform_id,url,title,kind,is_epee_men,duration_s,event_level,lang_main) VALUES(?,?,?,'match',1,7000,?,?)",
+                    (pid, f"https://www.youtube.com/watch?v={pid}", title, level, lang))
+        vid = con.execute("SELECT id FROM videos WHERE platform_id=?", (pid,)).fetchone()[0]
+        con.execute("INSERT INTO jobs(kind,key,payload) VALUES('analyze_video',?,?)", (str(vid), json.dumps({"video_id": vid})))
+        ids[pid] = vid
+    con.commit()
+    G.reprioritize(con)
+    pr = lambda v: con.execute("SELECT priority FROM jobs WHERE kind='analyze_video' AND key=?", (str(v),)).fetchone()[0]
+    assert pr(ids["lgIntl"]) == pr(ids["lgJpn"]) < pr(ids["lgPol"])

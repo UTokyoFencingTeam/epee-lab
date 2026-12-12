@@ -444,6 +444,14 @@ def analysis_priority(kind, is_epee_men, duration_s, title: str = "") -> int:
 APP_SHORT_S = 720   # the Gemini web app can open YouTube videos up to about 10-12 minutes
 
 
+INTL_LEVELS = ("OG", "WCH", "WC", "GP", "ZONAL", "OTHER_INTL")
+
+
+def _intl_or_japan(r) -> bool:
+    return (r["event_level"] in INTL_LEVELS or r["lang_main"] == "ja" or "JPN" in (r["countries"] or "")
+            or re.search(r"日本|全日本|インカレ|関東|関西|学生", r["title"] or "") is not None)
+
+
 def app_active(con) -> bool:
     """The Mac mini's web-app worker handed off results in the last 36 hours."""
     return bool(con.execute("SELECT 1 FROM jobs WHERE kind='analyze_video' AND last_error='analyzed via Gemini web app' "
@@ -454,7 +462,7 @@ def reprioritize(con=None) -> int:
     """Re-rank pending analyze_video jobs (classification can change between runs)."""
     con = con or db.get()
     rows = con.execute(
-        "SELECT j.id, j.priority, j.payload, v.title, v.kind, v.is_epee_men, v.duration_s FROM jobs j "
+        "SELECT j.id, j.priority, j.payload, v.title, v.kind, v.is_epee_men, v.duration_s, v.event_level, v.lang_main, v.countries FROM jobs j "
         "JOIN videos v ON v.id = CAST(json_extract(j.payload,'$.video_id') AS INTEGER) "
         "WHERE j.kind='analyze_video' AND j.status='pending'").fetchall()
     app_on = app_active(con)
@@ -465,6 +473,8 @@ def reprioritize(con=None) -> int:
         pr = 10 if (pl.get("partial") or pl.get("resume_from")) else analysis_priority(r["kind"], r["is_epee_men"], r["duration_s"], r["title"])
         if app_on and pr != 10 and r["duration_s"] and r["duration_s"] <= APP_SHORT_S and not pl.get("app_failed"):
             pr += 300     # the Mac mini's web app takes short videos: spend the API's video hours on long ones
+        if pr != 10 and (r["duration_s"] or 0) > APP_SHORT_S and not _intl_or_japan(r):
+            pr += 200     # long streams of other countries' domestic events: after international and Japanese ones
         if pr != r["priority"]:
             con.execute("UPDATE jobs SET priority=? WHERE id=?", (pr, r["id"]))
             n += 1
