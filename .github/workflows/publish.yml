@@ -1,0 +1,63 @@
+# Quick publish: started by the Mac mini after it hands off results analyzed through the Gemini
+# web app (release "app-results"). Imports them, rebuilds the catalog, deploys the site and saves
+# the DB — so new analyses appear within the hour instead of the next morning.
+name: publish
+on:
+  workflow_dispatch:
+concurrency: epee-db                 # never at the same time as the daily run
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: cf/package-lock.json }
+
+      - name: Anything to import?
+        id: check
+        run: |
+          mkdir -p /tmp/app
+          gh release download app-results -p 'app-*.json.gz.enc' -D /tmp/app 2>/dev/null || true
+          if ls /tmp/app/*.json.gz.enc >/dev/null 2>&1; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "nothing to import"; fi
+
+      - if: steps.check.outputs.go
+        run: pip install -r requirements.txt && npm ci --prefix cf
+
+      - name: Import results analyzed through the Gemini web app
+        if: steps.check.outputs.go
+        run: |
+          mkdir -p data
+          gh release download db -p epee.db.gz.enc -D data
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in data/epee.db.gz.enc | gunzip > data/epee.db
+          rm data/epee.db.gz.enc
+          for f in /tmp/app/*.json.gz.enc; do
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in "$f" | gunzip > "${f%.gz.enc}"
+          done
+          python cli.py import-app /tmp/app/*.json
+
+      - name: Build and deploy the site
+        if: steps.check.outputs.go
+        run: |
+          python cli.py build-catalog --out cf/public/data
+          sh cf/build.sh
+          cd cf && npx wrangler deploy
+
+      - name: Save the DB and clear the hand-off
+        if: steps.check.outputs.go
+        run: |
+          python - <<'PY'
+          import sqlite3; c = sqlite3.connect("data/epee.db"); c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); c.close()
+          PY
+          gzip -c data/epee.db | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -out /tmp/epee.db.gz.enc
+          gh release upload db /tmp/epee.db.gz.enc --clobber
+          for f in /tmp/app/*.json.gz.enc; do gh release delete-asset app-results "$(basename "$f")" -y; done

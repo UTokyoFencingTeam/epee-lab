@@ -23,5 +23,7 @@ if [ -f $out ]; then
   gzip -c $out | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:PASS -out $out.gz.enc
   GH_TOKEN=$(gh auth token -u utokyofencing-jpg) gh release upload app-results -R $REPO $out.gz.enc
   EPEE_DB=data/app_queue/epee.db .venv/bin/python cli.py app-export --out $out --mark-sent
+  # put them on the site now (the "publish" workflow imports, deploys and saves the DB)
+  GH_TOKEN=$(gh auth token -u utokyofencing-jpg) gh workflow run publish -R $REPO || true
   rm -f $out $out.gz.enc
 fi

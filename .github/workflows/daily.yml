@@ -11,7 +11,7 @@ on:
       analysis_minutes:
         description: "AI 解析に使う分数"
         default: "240"
-concurrency: daily
+concurrency: epee-db                 # one job at a time touches the saved DB (shared with "publish")
 permissions:
   contents: write                 # release assets (DB copies)
 jobs:
