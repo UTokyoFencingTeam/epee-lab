@@ -18,6 +18,7 @@ PORT = int(os.environ.get("EPEE_PORT", "8840"))   # 8765 / 8787 are used by othe
 SECRET_KEY = os.environ.get("EPEE_SECRET_KEY", "")
 
 YOUTUBE_API_KEY = os.environ.get("YOUTUBE_API_KEY", "")
+MONID_API_KEY = os.environ.get("MONID_API_KEY", "")   # monid.ai free YouTube transcripts (lessons)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
 # Models — override in .env without code changes

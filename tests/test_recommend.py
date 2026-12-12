@@ -135,3 +135,29 @@ def test_web_app_results_import(tmp_path, monkeypatch):
     assert con.execute("SELECT status FROM jobs WHERE key=? AND kind='analyze_video'", (str(vid),)).fetchone()[0] == "done"
     assert con.execute("SELECT COUNT(*) FROM touches t JOIN bouts b ON b.id=t.bout_id WHERE b.video_id=?", (vid,)).fetchone()[0] == 1
     assert app.import_results([{"video_id": vid, "mode": "match", "partial": []}], con)["skipped"] == 1
+
+
+def test_lesson_from_captions(monkeypatch):
+    """Captions → text summary closes the job; no captions → flagged and left for video analysis."""
+    from epee_lab import config
+    from epee_lab.analyze import transcript
+    con = db.get()
+    ids = []
+    for pid in ("capA", "capB"):
+        con.execute("INSERT INTO videos(platform_id,url,title,kind,duration_s) VALUES(?,?,?,'lesson',300)",
+                    (pid, f"https://www.youtube.com/watch?v={pid}", "Lesson " + pid))
+        vid = con.execute("SELECT id FROM videos WHERE platform_id=?", (pid,)).fetchone()[0]
+        con.execute("INSERT INTO jobs(kind,key,payload,priority) VALUES('analyze_video',?,?,1)", (str(vid), json.dumps({"video_id": vid})))
+        ids.append(vid)
+    con.commit()
+    monkeypatch.setattr(config, "MONID_API_KEY", "k"); monkeypatch.setattr(config, "GEMINI_API_KEY", "k")
+    monkeypatch.setattr(transcript, "fetch", lambda pid: {"language": "ja", "text": "フレッシュの練習。" * 100} if pid == "capA" else None)
+    monkeypatch.setattr(transcript, "_summarize", lambda v, tr: {"kind": "lesson", "summary_ja": "フレッシュの解説", "topics": ["fleche"], "key_points_ja": ["膝"]})
+    st = transcript.run(10)
+    assert st["summarized"] == 1 and st["no_captions"] >= 1    # (other tests leave lessons in the queue too)
+    a, b = ids
+    assert con.execute("SELECT status FROM jobs WHERE key=? AND kind='analyze_video'", (str(a),)).fetchone()[0] == "done"
+    assert "字幕から要約" in con.execute("SELECT summary_ja FROM videos WHERE id=?", (a,)).fetchone()[0]
+    row = con.execute("SELECT status, payload FROM jobs WHERE key=? AND kind='analyze_video'", (str(b),)).fetchone()
+    assert row[0] == "pending" and json.loads(row[1])["captions_checked"] == 1
+    assert transcript.run(10)["no_captions"] == 0     # not asked again

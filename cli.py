@@ -256,6 +256,12 @@ def cmd_app_export(a):
         print(json.dumps({"exported": app.export(Path(a.out))}))
 
 
+def cmd_lesson_captions(a):
+    """Summarize pending lesson/tactics videos from their captions (monid free tier + Gemini text)."""
+    from epee_lab.analyze import transcript
+    print(json.dumps(transcript.run(a.max), ensure_ascii=False))
+
+
 def cmd_import_app(a):
     """Daily run: store results the Mac mini produced with the Gemini web app."""
     from epee_lab.analyze import app
@@ -351,6 +357,7 @@ def main():
     s = sp.add_parser("app-analyze"); s.add_argument("--max", type=int, default=30); s.add_argument("--minutes", type=int, default=600)
     s.add_argument("--headless", action="store_true"); s.set_defaults(f=cmd_app_analyze)
     s = sp.add_parser("app-export"); s.add_argument("--out", required=True); s.add_argument("--mark-sent", action="store_true"); s.set_defaults(f=cmd_app_export)
+    s = sp.add_parser("lesson-captions"); s.add_argument("--max", type=int, default=45); s.set_defaults(f=cmd_lesson_captions)
     s = sp.add_parser("import-app"); s.add_argument("files", nargs="*"); s.set_defaults(f=cmd_import_app)
     s = sp.add_parser("apply-edits"); s.add_argument("file"); s.add_argument("--out", required=True); s.set_defaults(f=cmd_apply_edits)
     bc = sp.add_parser("build-catalog")

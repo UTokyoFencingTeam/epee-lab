@@ -75,6 +75,10 @@ jobs:
           done
           if ls /tmp/app/*.json >/dev/null 2>&1; then python cli.py import-app /tmp/app/*.json; else echo "no web-app results"; fi
 
+      - name: Lessons from their captions (monid free tier, saves video quota)
+        run: python cli.py lesson-captions --max 45 || true
+        env: { MONID_API_KEY: "${{ secrets.MONID_API_KEY }}" }
+
       - name: Daily pipeline
         run: python cli.py daily
 
