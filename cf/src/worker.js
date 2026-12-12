@@ -623,7 +623,10 @@ export default {
       if (url.pathname.startsWith('/data/')) {
         // the catalog is for members only; a valid signature is enough (no DB read per file)
         if (!(await readToken(env, req))) return json({ detail: 'ログインしてください' }, 401);
-        return env.ASSETS.fetch(req);
+        const r = await env.ASSETS.fetch(req);
+        const h = new Headers(r.headers);
+        h.set('cache-control', 'private, no-cache');   // always revalidate: the catalog is rebuilt several times a day
+        return new Response(r.body, { status: r.status, headers: h });
       }
       if (url.pathname === '/healthz') return json({ ok: true });
       if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);

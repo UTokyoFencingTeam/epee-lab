@@ -13,13 +13,22 @@ const SHARDS = 64;
 let catP = null, recP = null, stateP = null;
 const shardP = new Map();
 const getJSON = async (url) => {
-  const r = await fetch(url, { credentials: 'same-origin' });
+  const r = await fetch(url, { credentials: 'same-origin', cache: 'no-cache' });
   if (r.status === 401) throw new ApiError(401, 'ログインが必要です');
   if (!r.ok) throw new ApiError(r.status, `データを読み込めませんでした (${r.status})`);
   return r.json();
 };
+// the catalog changes several times a day: a page left open (home-screen app) reloads it when shown again after a while
+let loadedAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && loadedAt && Date.now() - loadedAt > 20 * 60e3) {
+    catP = null; recP = null; shardP.clear(); loadedAt = 0;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));   // re-render the current view with the fresh data
+  }
+});
 function catalog() {
   if (!catP) {
+    loadedAt = Date.now();
     catP = getJSON('/data/catalog.json').then((c) => {
       c.byId = new Map(c.videos.map((v) => [v.id, v]));
       c.fencerById = new Map(c.fencers.map((f) => [f.id, f]));
