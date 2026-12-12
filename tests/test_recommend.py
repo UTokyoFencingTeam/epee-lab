@@ -202,3 +202,15 @@ def test_long_foreign_domestic_streams_go_last():
     G.reprioritize(con)
     pr = lambda v: con.execute("SELECT priority FROM jobs WHERE kind='analyze_video' AND key=?", (str(v),)).fetchone()[0]
     assert pr(ids["lgIntl"]) == pr(ids["lgJpn"]) < pr(ids["lgPol"])
+
+
+def test_screen_sport_fencing_rules():
+    from epee_lab.classify import screen
+    v = lambda t, c="", d="": {"title": t, "channel_title": c, "description": d}
+    assert screen.rule(v("【 APEX 】壁ジャンプにはコツがある！【 のったん エペ解説 】")) == 1
+    assert screen.rule(v("弓道 2015 名古屋インカレ", "第63回大学弓道名古屋インカレ")) == 1
+    assert screen.rule(v("HEMA 101 \"The Fleche\" #swords", "False Edge HEMA")) == 1
+    assert screen.rule(v("全日本フェンシング選手権 男子エペ 決勝")) is None
+    assert screen.rule(v("Men's Epee Final", "USA Fencing")) is None
+    # a fencing club that mentions esports in the description is not dropped
+    assert screen.rule(v("Epee lesson apex of the lunge", "Club", "fencing lesson")) is None

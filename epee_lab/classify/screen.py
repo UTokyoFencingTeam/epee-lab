@@ -1,0 +1,117 @@
+"""Keep the catalog to sport fencing.
+
+Searches such as 「エペ 解説」 also find Apex Legends videos (「エペ」 is the game's nickname in Japan),
+and English searches find HEMA, katana reviews, kyudo and the like. videos.not_fencing:
+  NULL = not checked, 1 = not sport fencing (hidden from the site, never analyzed), 0 = checked, fencing.
+The row stays in the DB so the same video is not discovered again.
+
+1. rule: obvious games / other sports in title or channel, with no fencing word anywhere → 1
+2. Gemini (free text models): videos without any fencing word are judged from title + channel in batches
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+
+from .. import config, costs, db
+
+FENCING = re.compile(
+    r"fenc|escrim|scherm|esgrim|fecht|szerm|šerm|skerm|vívás|フェンシング|击剑|擊劍|펜싱|фехтов|"
+    r"\bFIE\b|\bNAC\b|\bSYC\b|\bRJCC?\b|\bJO\b.*\b(?:epee|épée)|インカレ.*エペ|エペ.*(?:男子|女子|全日本|インカレ|ジュニア|国体|高校|大学|選手権)|"
+    r"(?:男子|女子|全日本|インカレ|ジュニア|国体|高校|大学|選手権).*エペ", re.I)
+OFFTOPIC = re.compile(
+    r"apex|エーペックス|エイペックス|\balgs\b|エペ解説|プレデター|ランクマ|キーマウ|r-?99|レヴナント|フォートナイト|fortnite|valorant|ヴァロ|"
+    r"cod mobile|bannerlord|assassin'?s creed|where ?winds ?meet|binding of isaac|minecraft|マイクラ|ゲーム実況|e-?sports?|eスポーツ|"
+    r"弓道|kyudo|archery|アーチェリー|剣道|kendo|居合|iaido|スポーツチャンバラ|chanbara|taekwondo|テコンドー|"
+    r"\bhema\b|longsword|historical fencing|scherma storica|katana|刀剣|wakizashi|samurai sword|bowling", re.I)
+
+
+def _text(v) -> str:
+    return f"{v['title'] or ''}\n{v['description'] or ''}\n{v['channel_title'] or ''}"
+
+
+def rule(v) -> int | None:
+    """1 when clearly not sport fencing, None when undecided."""
+    head = f"{v['title'] or ''} {v['channel_title'] or ''}"
+    if OFFTOPIC.search(head) and not FENCING.search(re.sub(OFFTOPIC, " ", _text(v))):
+        return 1
+    return None
+
+
+PROMPT = """You screen a database of YouTube videos for a sport fencing (Olympic-style épée / foil / sabre) research site.
+For each video below (id | channel | title), decide whether it is about modern sport fencing: competitions, bouts,
+lessons, training, footwork, tactics, rules, referees, fencers, clubs or fencing equipment.
+NOT sport fencing: video games (in Japanese 「エペ」 is also slang for the game Apex Legends), HEMA / historical / longsword,
+stage combat, kendo, iaido, kyudo, archery, sports chanbara, taekwondo and other sports, katana / sword reviews or making,
+music, films, anime, history lectures, unrelated vlogs. Wheelchair fencing IS sport fencing.
+If unsure, answer fencing=true.
+Return a JSON array with one object per video: {{"id": <id>, "fencing": true|false}}.
+
+{rows}"""
+
+
+def _ask(batch: list) -> dict[int, bool]:
+    from google.genai import types
+    from ..analyze import gemini as G
+    client = G._client()
+    rows = "\n".join(f"{v['id']} | {(v['channel_title'] or '')[:60]} | {(v['title'] or '')[:150]}" for v in batch)
+    schema = {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "fencing": {"type": "boolean"}},
+                                         "required": ["id", "fencing"]}}
+    cfg = types.GenerateContentConfig(response_mime_type="application/json", response_schema=schema, temperature=0)
+    for model in [m for m in config.GEMINI_POOL_LESSON if G._blocked_until(m) <= time.time()]:
+        try:
+            resp = client.models.generate_content(model=model, contents=PROMPT.format(rows=rows), config=cfg)
+        except Exception as e:  # noqa: BLE001
+            msg = str(e)
+            if "429" in msg or "RESOURCE_EXHAUSTED" in msg:
+                if "per day" in msg.lower() or "PerDay" in msg:
+                    db.set_setting(f"quota_block:{model}", str(time.time() + G._retry_delay(msg)))
+                else:
+                    time.sleep(30)
+                continue
+            raise
+        um = resp.usage_metadata
+        costs.record("gemini", model, (um.prompt_token_count or 0) if um else 0, (um.candidates_token_count or 0) if um else 0,
+                     units=0, note="screen-fencing")
+        return {int(x["id"]): bool(x["fencing"]) for x in json.loads(resp.text) if "id" in x}
+    return {}
+
+
+def drop_jobs(con) -> int:
+    """Pending analyses of excluded videos are pointless: close them."""
+    n = con.execute("UPDATE jobs SET status='failed', last_error='not sport fencing' WHERE kind='analyze_video' "
+                    "AND status IN ('pending','running','held') AND CAST(json_extract(payload,'$.video_id') AS INT) IN "
+                    "(SELECT id FROM videos WHERE not_fencing=1)").rowcount
+    con.commit()
+    return n
+
+
+def run(max_requests: int = 20, batch_size: int = 150, use_ai: bool = True) -> dict:
+    db.init_db()   # adds the not_fencing column on older DBs
+    con = db.get()
+    st = {"rule": 0, "ai_checked": 0, "ai_excluded": 0, "requests": 0}
+    rows = con.execute("SELECT * FROM videos WHERE not_fencing IS NULL AND kind != 'club'").fetchall()
+    unsure = []
+    for v in rows:
+        if rule(v) == 1:
+            con.execute("UPDATE videos SET not_fencing=1 WHERE id=?", (v["id"],)); st["rule"] += 1
+        elif not FENCING.search(_text(v)):
+            unsure.append(v)
+    con.commit()
+    while use_ai and unsure and st["requests"] < max_requests and config.GEMINI_API_KEY:
+        batch, unsure = unsure[:batch_size], unsure[batch_size:]
+        st["requests"] += 1
+        res = _ask(batch)
+        if not res:
+            st["stopped"] = "Gemini text models at their daily quota"
+            break
+        for v in batch:
+            if v["id"] in res:
+                con.execute("UPDATE videos SET not_fencing=? WHERE id=?", (0 if res[v["id"]] else 1, v["id"]))
+                st["ai_checked"] += 1
+                st["ai_excluded"] += 0 if res[v["id"]] else 1
+        con.commit()
+    st["left_unchecked"] = len(unsure)
+    st["jobs_closed"] = drop_jobs(con)
+    return st

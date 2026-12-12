@@ -262,6 +262,12 @@ def cmd_lesson_captions(a):
     print(json.dumps(transcript.run(a.max), ensure_ascii=False))
 
 
+def cmd_screen_fencing(a):
+    """Hide videos that are not sport fencing (Apex Legends 「エペ」, HEMA, kyudo...): rules + Gemini free text models."""
+    from epee_lab.classify import screen
+    print(json.dumps(screen.run(a.max_requests, use_ai=not a.no_ai), ensure_ascii=False))
+
+
 def cmd_import_app(a):
     """Daily run: store results the Mac mini produced with the Gemini web app."""
     from epee_lab.analyze import app
@@ -357,6 +363,7 @@ def main():
     s = sp.add_parser("app-analyze"); s.add_argument("--max", type=int, default=30); s.add_argument("--minutes", type=int, default=600)
     s.add_argument("--headless", action="store_true"); s.set_defaults(f=cmd_app_analyze)
     s = sp.add_parser("app-export"); s.add_argument("--out", required=True); s.add_argument("--mark-sent", action="store_true"); s.set_defaults(f=cmd_app_export)
+    s = sp.add_parser("screen-fencing"); s.add_argument("--max-requests", type=int, default=20); s.add_argument("--no-ai", action="store_true"); s.set_defaults(f=cmd_screen_fencing)
     s = sp.add_parser("lesson-captions"); s.add_argument("--max", type=int, default=45); s.set_defaults(f=cmd_lesson_captions)
     s = sp.add_parser("import-app"); s.add_argument("files", nargs="*"); s.set_defaults(f=cmd_import_app)
     s = sp.add_parser("apply-edits"); s.add_argument("file"); s.add_argument("--out", required=True); s.set_defaults(f=cmd_apply_edits)

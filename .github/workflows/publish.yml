@@ -59,6 +59,10 @@ jobs:
         if: steps.check.outputs.go
         run: python cli.py lesson-captions --max 45 || true
 
+      - name: Hide videos that are not sport fencing (Apex 「エペ」, HEMA, kendo...)
+        if: steps.check.outputs.go
+        run: python cli.py screen-fencing || true
+
       - name: Build and deploy the site
         if: steps.check.outputs.go
         run: |

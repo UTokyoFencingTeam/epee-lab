@@ -208,10 +208,14 @@ def _done_ids() -> set[int]:
 
 def pending(con, limit: int) -> list:
     """Same order as the API worker (priority, then age); skips videos already done here."""
+    try:
+        con.execute("ALTER TABLE videos ADD COLUMN not_fencing INTEGER")   # DB saved before the column existed
+    except Exception:  # noqa: BLE001
+        pass
     have = _done_ids()
     rows = con.execute(
         "SELECT j.id job_id, v.* FROM jobs j JOIN videos v ON v.id=json_extract(j.payload,'$.video_id') "
-        "WHERE j.kind='analyze_video' AND j.status='pending' AND v.status IN ('ok','embed_blocked') "
+        "WHERE j.kind='analyze_video' AND j.status='pending' AND v.status IN ('ok','embed_blocked') AND v.not_fencing IS NOT 1 "
         "AND v.duration_s BETWEEN 30 AND ? ORDER BY j.priority, j.id", (G.APP_SHORT_S,)).fetchall()
     skip = _failed_ids()
     return [r for r in rows if r["id"] not in have and skip.get(str(r["id"]), 0) < 2][:limit]

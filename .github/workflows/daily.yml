@@ -82,6 +82,9 @@ jobs:
       - name: Daily pipeline
         run: python cli.py daily
 
+      - name: Hide videos that are not sport fencing (Apex 「エペ」, HEMA, kendo...)
+        run: python cli.py screen-fencing || true
+
       - name: Build and deploy the site
         run: |
           python cli.py build-catalog --out cf/public/data

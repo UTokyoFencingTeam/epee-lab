@@ -338,6 +338,7 @@ MIGRATIONS = [
     "CREATE INDEX IF NOT EXISTS ix_videos_event ON videos(event_level, age_cat, event_year)",
     "ALTER TABLE videos ADD COLUMN lang_main TEXT",
     "CREATE INDEX IF NOT EXISTS ix_videos_lang ON videos(lang_main)",
+    "ALTER TABLE videos ADD COLUMN not_fencing INTEGER",   # 1 = not sport fencing (games, HEMA, kyudo...): hidden, never analyzed
     # ---- self sign-up with invite codes ----
     """CREATE TABLE IF NOT EXISTS invites (
          code TEXT PRIMARY KEY,

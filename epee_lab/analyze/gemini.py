@@ -348,7 +348,7 @@ def job_analyze(p: dict, job_id: int) -> None:
 def _job_analyze(p: dict, job_id: int) -> None:
     con = db.get()
     v = con.execute("SELECT * FROM videos WHERE id=?", (p["video_id"],)).fetchone()
-    if not v or v["status"] not in ("ok", "embed_blocked"):
+    if not v or v["status"] not in ("ok", "embed_blocked") or v["not_fencing"] == 1:
         return
     res = p.get("resolution", "low")
     dur = v["duration_s"] or 0
@@ -391,7 +391,7 @@ LEVEL_PRIORITY = "CASE c.level WHEN 'OG' THEN 0 WHEN 'WCH' THEN 1 WHEN 'GP' THEN
 
 def candidates(limit: int, kinds=("match", "lesson", "tactics")):
     q = (f"SELECT v.id, v.title, v.kind, v.duration_s, c.level FROM videos v LEFT JOIN competitions c ON c.id=v.competition_id "
-         f"WHERE v.status='ok' AND v.duplicate_of IS NULL AND (v.analysis_state IN ('none','failed') OR (v.analysis_state='queued' AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.kind='analyze_video' AND j.key=CAST(v.id AS TEXT) AND j.status IN ('pending','running')))) AND v.is_epee_men IS NOT 0 "
+         f"WHERE v.status='ok' AND v.duplicate_of IS NULL AND (v.analysis_state IN ('none','failed') OR (v.analysis_state='queued' AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.kind='analyze_video' AND j.key=CAST(v.id AS TEXT) AND j.status IN ('pending','running')))) AND v.is_epee_men IS NOT 0 AND v.not_fencing IS NOT 1 "
          f"AND v.kind IN ({','.join('?' * len(kinds))}) AND (v.duration_s IS NULL OR v.duration_s BETWEEN 30 AND {MAX_VIDEO_S}) "
          f"ORDER BY (v.is_epee_men IS 1) DESC, {LEVEL_PRIORITY}, v.published_at DESC LIMIT ?")
     return db.get().execute(q, (*kinds, limit)).fetchall()

@@ -74,7 +74,7 @@ def build(out: Path) -> dict:
     (out / "f").mkdir(parents=True)
 
     vrows = con.execute("SELECT v.*, c.year cyear FROM videos v LEFT JOIN competitions c ON c.id=v.competition_id "
-                        "WHERE v.duplicate_of IS NULL AND v.kind != 'club' ORDER BY v.id").fetchall()
+                        "WHERE v.duplicate_of IS NULL AND v.kind != 'club' AND v.not_fencing IS NOT 1 ORDER BY v.id").fetchall()
     cards = A.video_cards(con, vrows, 0)
     for card, v in zip(cards, vrows):
         card.pop("is_fav", None)
