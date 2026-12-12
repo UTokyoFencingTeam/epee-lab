@@ -77,8 +77,30 @@ def _strip_accents(s: str) -> str:
     return "".join(c for c in s if not unicodedata.combining(c))
 
 
+# FIE channel file-style titles: "20100403 wf chm Baku", "5032011 ms GP", "Rio 2015 WE GP", "FE M F Individual",
+# "2018 Wuxi World Championships - MF Ind", "EW Team champion" (gender + weapon, or weapon + gender)
+FIE_CODE = re.compile(r"(?<![A-Za-z])(ME|MF|MS|WE|WF|WS|EW)(?=[\s_]+(?i:gp|chm|chz|ind\w*|team|zone\w*|wch|wc|world|europe\w*|"
+                      r"semi\w*|final\w*|podium|champion\w*|t\d+|\d))|\d{7,8}[\s_]+(me|mf|ms|we|wf|ws)[\s_]")
+FIE_FE = re.compile(r"\bFE ([MW]) ([EFS])\b")
+
+
+def fie_code(t: str) -> int | None:
+    m = FIE_FE.search(t)
+    if m:
+        c = m.group(1) + m.group(2)
+    else:
+        x = FIE_CODE.search(t)
+        c = (x.group(1) or x.group(2)).upper() if x else ""
+    if not c:
+        return None
+    return 1 if c in ("ME", "EM") else 0
+
+
 def weapon_gender(text: str) -> tuple[int | None, float]:
     t = text
+    fc = fie_code(t)
+    if fc is not None:
+        return fc, 0.9
     tl = _strip_accents(t.lower())
     if re.search(WHEELCHAIR, tl, re.I) or re.search(NON_FENCING, tl, re.I):
         return 0, 0.7

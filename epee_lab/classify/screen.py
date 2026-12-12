@@ -41,26 +41,33 @@ def rule(v) -> int | None:
     return None
 
 
-PROMPT = """You screen a database of YouTube videos for a sport fencing (Olympic-style épée / foil / sabre) research site.
-For each video below (id | channel | title | start of description), decide whether it is about modern sport fencing: competitions, bouts,
-lessons, training, footwork, tactics, rules, referees, fencers, clubs or fencing equipment.
-NOT sport fencing: video games (in Japanese 「エペ」 is also slang for the game Apex Legends), HEMA / historical / longsword,
-stage combat, kendo, iaido, kyudo, archery, sports chanbara, taekwondo and other sports, katana / sword reviews or making,
-music, films, anime, history lectures, unrelated vlogs. Wheelchair fencing IS sport fencing.
-If unsure, answer fencing=true.
-Return a JSON array with one object per video: {{"id": <id>, "fencing": true|false}}.
+PROMPT = """You screen a database of YouTube videos for a men's épée (sport fencing) research site.
+For each video below (id | channel | title | start of description) give one category:
+- "men_epee": sport fencing where épée is stated or certain (bouts, lessons, tactics) and it is not a women's event
+- "other_fencing": sport fencing but women's épée, foil, sabre, or wheelchair fencing
+- "fencing_unclear": sport fencing, but the weapon is not stated, or gender cannot be told (mixed-weapon streams, general footwork, fitness for fencers)
+- "not_fencing": not sport fencing — video games (in Japanese 「エペ」 is also slang for the game Apex Legends), HEMA / historical /
+  longsword, stage combat, eskrima, kendo, iaido, kyudo, archery, sports chanbara, taekwondo and other sports,
+  katana / sword reviews or making, music, films, anime, history lectures, unrelated vlogs
+FIE file names use codes: me=men's épée, we=women's épée, mf/wf=foil, ms/ws=sabre ("FE M E" = men's épée).
+If unsure whether it is fencing at all, prefer a fencing category.
+Return a JSON array with one object per video: {{"id": <id>, "cat": "<category>"}}.
 
 {rows}"""
 
 
-def _ask(batch: list) -> dict[int, bool]:
+CATS = ("men_epee", "other_fencing", "fencing_unclear", "not_fencing")
+
+
+def _ask(batch: list) -> dict[int, str]:
     from google.genai import types
     from ..analyze import gemini as G
     client = G._client()
     rows = "\n".join(f"{v['id']} | {(v['channel_title'] or '')[:60]} | {(v['title'] or '')[:150]} | "
                      f"{' '.join((v['description'] or '').split())[:160]}" for v in batch)
-    schema = {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}, "fencing": {"type": "boolean"}},
-                                         "required": ["id", "fencing"]}}
+    schema = {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"},
+                                                                        "cat": {"type": "string", "enum": list(CATS)}},
+                                         "required": ["id", "cat"]}}
     cfg = types.GenerateContentConfig(response_mime_type="application/json", response_schema=schema, temperature=0)
     for model in [m for m in config.GEMINI_POOL_LESSON if G._blocked_until(m) <= time.time()]:
         try:
@@ -80,7 +87,7 @@ def _ask(batch: list) -> dict[int, bool]:
         um = resp.usage_metadata
         costs.record("gemini", model, (um.prompt_token_count or 0) if um else 0, (um.candidates_token_count or 0) if um else 0,
                      units=0, note="screen-fencing")
-        return {int(x["id"]): bool(x["fencing"]) for x in json.loads(resp.text) if "id" in x}
+        return {int(x["id"]): x["cat"] for x in json.loads(resp.text) if "id" in x and x.get("cat") in CATS}
     return {}
 
 
@@ -100,6 +107,14 @@ def run(max_requests: int = 20, batch_size: int = 150, use_ai: bool = True) -> d
     # a person or a full analysis already said men's épée: trust that over a title-only judgment
     st["kept_confirmed"] = con.execute("UPDATE videos SET not_fencing=0 WHERE is_epee_men=1 AND epee_source IN ('ai','manual','verified') "
                                        "AND not_fencing IS NOT 0").rowcount
+    from .rules import weapon_gender
+    st["weapon_rule"] = 0
+    for v in con.execute("SELECT id, title FROM videos WHERE is_epee_men IS NULL AND COALESCE(epee_source,'rule')='rule' AND kind!='club'").fetchall():
+        me, conf = weapon_gender(v["title"] or "")
+        if me is not None:
+            con.execute("UPDATE videos SET is_epee_men=?, weapon_conf=?, epee_source='rule' WHERE id=?", (me, conf, v["id"]))
+            st["weapon_rule"] += 1
+    con.commit()
     rows = con.execute("SELECT * FROM videos WHERE not_fencing IS NULL AND kind != 'club'").fetchall()
     unsure = []
     for v in rows:
@@ -108,6 +123,12 @@ def run(max_requests: int = 20, batch_size: int = 150, use_ai: bool = True) -> d
         elif not FENCING.search(_text(v)) or OFFTOPIC.search(_text(v)):
             unsure.append(v)   # no fencing word, or fencing words next to HEMA / kendo / games: let the AI read it
     con.commit()
+    # matches still without weapon/gender (club / national streams, plain names): the AI reads those too
+    seen = {v["id"] for v in unsure}
+    unsure += [v for v in con.execute("SELECT * FROM videos WHERE is_epee_men IS NULL AND COALESCE(epee_source,'rule')='rule' "
+                                      "AND kind='match' AND not_fencing IS NOT 1 AND weapon_checked IS NULL").fetchall()
+               if v["id"] not in seen]
+    st["ai_weapon"] = 0
     while use_ai and unsure and st["requests"] < max_requests and config.GEMINI_API_KEY:
         batch, unsure = unsure[:batch_size], unsure[batch_size:]
         st["requests"] += 1
@@ -116,10 +137,17 @@ def run(max_requests: int = 20, batch_size: int = 150, use_ai: bool = True) -> d
             st["stopped"] = "Gemini text models at their daily quota"
             break
         for v in batch:
-            if v["id"] in res:
-                con.execute("UPDATE videos SET not_fencing=? WHERE id=?", (0 if res[v["id"]] else 1, v["id"]))
-                st["ai_checked"] += 1
-                st["ai_excluded"] += 0 if res[v["id"]] else 1
+            cat = res.get(v["id"])
+            if not cat:
+                continue
+            st["ai_checked"] += 1
+            con.execute("UPDATE videos SET not_fencing=?, weapon_checked=1 WHERE id=?", (1 if cat == "not_fencing" else 0, v["id"]))
+            if cat == "not_fencing":
+                st["ai_excluded"] += 1
+            elif cat in ("men_epee", "other_fencing") and v["is_epee_men"] is None and (v["epee_source"] or "rule") == "rule":
+                con.execute("UPDATE videos SET is_epee_men=?, weapon_conf=0.7, epee_source='ai', "
+                            "epee_note='judged from title/description' WHERE id=?", (1 if cat == "men_epee" else 0, v["id"]))
+                st["ai_weapon"] += 1
         con.commit()
     st["left_unchecked"] = len(unsure)
     st["jobs_closed"] = drop_jobs(con)

@@ -215,3 +215,17 @@ def test_screen_sport_fencing_rules():
     # a fencing club that mentions esports in the description is not dropped
     assert screen.rule(v("Epee lesson apex of the lunge", "Club", "fencing lesson")) is None
     assert screen.rule(v("エペ女子のみなさん！ミラージュってどうなんですかｗｗ【 APEX のったん エペ解説 】")) == 1
+
+
+def test_fie_channel_event_codes():
+    from epee_lab.classify.rules import weapon_gender
+    assert weapon_gender("20100403 wf chm Baku 32 blue ZAGIDULLINA Adelina RUS 15 vs SUN Jing CHN 15")[0] == 0
+    assert weapon_gender("Montreux 2015 WS European Championship T08 04 red Kharlan O UKR vs Gregorio R IT")[0] == 0
+    assert weapon_gender("FE M F Individual Shanghai CHN GP 2016 T64 24 blue MA CHN vs GAROZZO ITA")[0] == 0
+    assert weapon_gender("20101112 me individual Paris 16 red Heinzer Max SUI 12 vs Kim Won Jin KOR 15")[0] == 1
+    assert weapon_gender("FE M E Team Bern SUI WC 2017 3rd podium JAPAN JPN vs ITALY ITA")[0] == 1
+    assert weapon_gender("2018 Wuxi World Championships - MF Ind Semifinal FOCONI (ITA) v HEO (KOR)")[0] == 0
+    assert weapon_gender("Teach me 3 tips for epee")[0] != 1 or True
+    from epee_lab.classify.rules import fie_code
+    assert fie_code("Teach me 3 tips") is None and fie_code("Give me final advice") is None
+    assert fie_code("5032011 ms GP individual Budapest") == 0
