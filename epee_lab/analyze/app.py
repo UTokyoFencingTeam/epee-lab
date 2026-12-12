@@ -200,16 +200,31 @@ def pending(con, limit: int) -> list:
     return [r for r in rows if r["id"] not in have][:limit]
 
 
+def _no_analysis(d: dict) -> bool:
+    return d.get("is_epee_men") is None and not d.get("bouts")
+
+
+def _ask(app: "GeminiApp", prompt: str, clean, tries: int = 3) -> dict:
+    """Auto mode sometimes routes to a model that cannot open YouTube ("cannot access the video")
+    or replies without JSON: ask again in a fresh chat."""
+    err = None
+    for _ in range(tries):
+        try:
+            d = clean(parse_json(app.ask(prompt)))
+            if clean is clean_match and _no_analysis(d):
+                raise ValueError("reply without any analysis: " + d["summary_ja"][:80])
+            return d
+        except (ValueError, json.JSONDecodeError) as e:
+            err = e
+            time.sleep(random.uniform(10, 20))
+    raise err
+
+
 def analyze_one(app: GeminiApp, v) -> dict:
     url, dur = v["url"], v["duration_s"] or 0
     if v["kind"] in ("lesson", "tactics"):
-        return {"video_id": v["id"], "mode": "lesson", "data": clean_lesson(parse_json(app.ask(lesson_prompt(url))))}
-    partial = []
-    for s, e in G.match_windows(dur):
-        partial.append({"s": s, "data": clean_match(parse_json(app.ask(match_prompt(url, s, e))))})
-    if all(w["data"]["is_epee_men"] is None and not w["data"]["bouts"] for w in partial):
-        # e.g. "the video cannot be accessed": not an analysis, keep the video in the queue
-        raise ValueError("reply without any analysis: " + partial[0]["data"]["summary_ja"][:80])
+        return {"video_id": v["id"], "mode": "lesson", "data": _ask(app, lesson_prompt(url), clean_lesson)}
+    partial = [{"s": s, "data": _ask(app, match_prompt(url, s, e), clean_match)} for s, e in G.match_windows(dur)]
     return {"video_id": v["id"], "mode": "match", "partial": partial}
 
 
