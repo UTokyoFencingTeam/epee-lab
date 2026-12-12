@@ -74,4 +74,4 @@ jobs:
           PY
           gzip -c data/epee.db | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -out /tmp/epee.db.gz.enc
           gh release upload db /tmp/epee.db.gz.enc --clobber
-          for f in /tmp/app/*.json.gz.enc; do gh release delete-asset app-results "$(basename "$f")" -y; done
+          for f in /tmp/app/*.json.gz.enc; do [ -e "$f" ] || continue; gh release delete-asset app-results "$(basename "$f")" -y; done
