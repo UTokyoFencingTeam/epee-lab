@@ -441,6 +441,15 @@ def analysis_priority(kind, is_epee_men, duration_s, title: str = "") -> int:
     return tier + min(int(d // 600), 9)
 
 
+APP_SHORT_S = 720   # the Gemini web app can open YouTube videos up to about 10-12 minutes
+
+
+def app_active(con) -> bool:
+    """The Mac mini's web-app worker handed off results in the last 36 hours."""
+    return bool(con.execute("SELECT 1 FROM jobs WHERE kind='analyze_video' AND last_error='analyzed via Gemini web app' "
+                            "AND updated_at > datetime('now','-36 hours') LIMIT 1").fetchone())
+
+
 def reprioritize(con=None) -> int:
     """Re-rank pending analyze_video jobs (classification can change between runs)."""
     con = con or db.get()
@@ -448,11 +457,14 @@ def reprioritize(con=None) -> int:
         "SELECT j.id, j.priority, j.payload, v.title, v.kind, v.is_epee_men, v.duration_s FROM jobs j "
         "JOIN videos v ON v.id = CAST(json_extract(j.payload,'$.video_id') AS INTEGER) "
         "WHERE j.kind='analyze_video' AND j.status='pending'").fetchall()
+    app_on = app_active(con)
     n = 0
     for r in rows:
         pl = json.loads(r["payload"] or "{}")
         # half-finished re-analyses keep their checkpointed windows → finish them first
         pr = 10 if (pl.get("partial") or pl.get("resume_from")) else analysis_priority(r["kind"], r["is_epee_men"], r["duration_s"], r["title"])
+        if app_on and pr != 10 and r["duration_s"] and r["duration_s"] <= APP_SHORT_S and not pl.get("app_failed"):
+            pr += 300     # the Mac mini's web app takes short videos: spend the API's video hours on long ones
         if pr != r["priority"]:
             con.execute("UPDATE jobs SET priority=? WHERE id=?", (pr, r["id"]))
             n += 1

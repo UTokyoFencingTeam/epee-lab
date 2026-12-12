@@ -161,3 +161,27 @@ def test_lesson_from_captions(monkeypatch):
     row = con.execute("SELECT status, payload FROM jobs WHERE key=? AND kind='analyze_video'", (str(b),)).fetchone()
     assert row[0] == "pending" and json.loads(row[1])["captions_checked"] == 1
     assert transcript.run(10)["no_captions"] == 0     # not asked again
+
+
+def test_app_takes_short_videos_api_long_ones():
+    """While the web app is active, short videos wait for it; a video it gave up on goes back to the API."""
+    from epee_lab.analyze import app, gemini as G
+    con = db.get()
+    rows = {}
+    for pid, dur in (("shortV", 300), ("longV", 3000)):
+        con.execute("INSERT INTO videos(platform_id,url,title,kind,is_epee_men,duration_s) VALUES(?,?,?,'match',1,?)",
+                    (pid, f"https://www.youtube.com/watch?v={pid}", pid, dur))
+        vid = con.execute("SELECT id FROM videos WHERE platform_id=?", (pid,)).fetchone()[0]
+        con.execute("INSERT INTO jobs(kind,key,payload) VALUES('analyze_video',?,?)", (str(vid), json.dumps({"video_id": vid})))
+        rows[pid] = vid
+    # the app handed something off recently
+    con.execute("INSERT INTO jobs(kind,key,payload,status,last_error,updated_at) VALUES('analyze_video','appdone','{}','done',"
+                "'analyzed via Gemini web app',datetime('now'))")
+    con.commit()
+    G.reprioritize(con)
+    pr = lambda v: con.execute("SELECT priority FROM jobs WHERE kind='analyze_video' AND key=?", (str(v),)).fetchone()[0]
+    assert pr(rows["shortV"]) > pr(rows["longV"])
+    app.import_results([{"video_id": rows["shortV"], "mode": "app_failed"}], con)
+    G.reprioritize(con)
+    assert pr(rows["shortV"]) < pr(rows["longV"])
+    assert rows["longV"] not in [r["id"] for r in app.pending(con, 1000)]

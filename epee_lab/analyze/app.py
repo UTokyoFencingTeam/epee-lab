@@ -203,7 +203,7 @@ class GeminiApp:
 # ---------------- queue ----------------
 def _done_ids() -> set[int]:
     """Analyzed here, whether or not handed off yet (sent/ = uploaded, awaiting the daily import)."""
-    return {int(p.stem) for p in RESULTS.glob("**/*.json")} if RESULTS.exists() else set()
+    return {int(p.stem) for p in RESULTS.glob("**/*.json") if p.stem.isdigit()} if RESULTS.exists() else set()
 
 
 def pending(con, limit: int) -> list:
@@ -212,8 +212,25 @@ def pending(con, limit: int) -> list:
     rows = con.execute(
         "SELECT j.id job_id, v.* FROM jobs j JOIN videos v ON v.id=json_extract(j.payload,'$.video_id') "
         "WHERE j.kind='analyze_video' AND j.status='pending' AND v.status IN ('ok','embed_blocked') "
-        "AND v.duration_s BETWEEN 30 AND ? ORDER BY j.priority, j.id", (G.MAX_VIDEO_S,)).fetchall()
-    return [r for r in rows if r["id"] not in have][:limit]
+        "AND v.duration_s BETWEEN 30 AND ? ORDER BY j.priority, j.id", (G.APP_SHORT_S,)).fetchall()
+    skip = _failed_ids()
+    return [r for r in rows if r["id"] not in have and skip.get(str(r["id"]), 0) < 2][:limit]
+
+
+FAILED = RESULTS / "failed.json"
+
+
+def _failed_ids() -> dict:
+    return json.loads(FAILED.read_text()) if FAILED.exists() else {}
+
+
+def _note_failure(vid: int) -> None:
+    """Two failed runs → leave the video to the API (the export tells the daily run so)."""
+    f = _failed_ids()
+    f[str(vid)] = f.get(str(vid), 0) + 1
+    FAILED.write_text(json.dumps(f))
+    if f[str(vid)] >= 2:
+        (RESULTS / f"{vid}.json").write_text(json.dumps({"video_id": vid, "mode": "app_failed"}))
 
 
 def _no_analysis(d: dict) -> bool:
@@ -277,6 +294,7 @@ def run(max_videos: int = 30, max_minutes: int = 600, headless: bool = False) ->
                 print(f"video {v['id']} ok ({stats['done']} done, {stats['requests']} requests)", flush=True)
             else:
                 stats["failed"] += 1
+                _note_failure(v["id"])
                 print(f"video {v['id']}: {type(err).__name__}: {str(err)[:150]}", flush=True)
 
         def attempt_failed(sl, err):
@@ -351,7 +369,7 @@ def login() -> None:
 def export(out: Path) -> int:
     """Bundle results not yet handed off into one JSON file (the caller encrypts and uploads it,
     then calls mark_sent)."""
-    items = [json.loads(p.read_text()) for p in sorted(RESULTS.glob("*.json"))]
+    items = [json.loads(p.read_text()) for p in sorted(RESULTS.glob("*.json")) if p.stem.isdigit()]
     if items:
         out.write_text(json.dumps(items, ensure_ascii=False))
     return len(items)
@@ -374,6 +392,16 @@ def import_results(items: list, con=None) -> dict:
     st = {"imported": 0, "skipped": 0, "bad": 0}
     for it in items:
         vid = it.get("video_id")
+        if it.get("mode") == "app_failed":
+            # the web app could not open it: the API takes it (normal priority again)
+            for j in con.execute("SELECT id, payload FROM jobs WHERE kind='analyze_video' AND status='pending' "
+                                 "AND json_extract(payload,'$.video_id')=?", (vid,)).fetchall():
+                p = json.loads(j["payload"] or "{}")
+                p["app_failed"] = 1
+                con.execute("UPDATE jobs SET payload=? WHERE id=?", (json.dumps(p), j["id"]))
+            con.commit()
+            st["skipped"] += 1
+            continue
         v = con.execute("SELECT id, analysis_state FROM videos WHERE id=?", (vid,)).fetchone()
         if not v or v["analysis_state"] == "done":
             st["skipped"] += 1
