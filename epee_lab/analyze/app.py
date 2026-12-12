@@ -113,7 +113,10 @@ class GeminiApp:
         self._pw = sync_playwright().start()
         PROFILE.mkdir(parents=True, exist_ok=True)
         self.ctx = self._pw.chromium.launch_persistent_context(str(PROFILE), channel="chrome", headless=headless,
-                                                               viewport={"width": 1280, "height": 900}, locale="ja-JP")
+                                                               viewport={"width": 1280, "height": 900}, locale="ja-JP",
+                                                               # sign-in cookies are encrypted with the real macOS keychain;
+                                                               # Playwright's mock keychain makes Chrome drop the sign-in
+                                                               ignore_default_args=["--use-mock-keychain"])
         self.page = self.ctx.pages[0] if self.ctx.pages else self.ctx.new_page()
 
     def close(self):
@@ -133,13 +136,19 @@ class GeminiApp:
     def ask(self, prompt: str, timeout_s: int = 600) -> str:
         p = self.page
         p.goto(APP_URL, wait_until="domcontentloaded")          # a fresh chat for every request
-        box = p.wait_for_selector("rich-textarea div.ql-editor", timeout=30000)
+        box = p.locator("rich-textarea div.ql-editor").first   # a locator re-finds the box if the page re-renders it
+        box.wait_for(state="visible", timeout=30000)
+        time.sleep(3)
         n0 = p.locator("model-response").count()
         box.click()
         p.keyboard.insert_text(prompt)
         time.sleep(1.0)
         p.keyboard.press("Enter")
-        p.wait_for_function(f"document.querySelectorAll('model-response').length > {n0}", timeout=60000)
+        t1 = time.time()                       # (the page's Trusted Types policy forbids wait_for_function strings)
+        while p.locator("model-response").count() <= n0:
+            if time.time() - t1 > 60:
+                raise TimeoutError("prompt was not sent")
+            time.sleep(1)
         last, stable, t0 = "", 0, time.time()
         while time.time() - t0 < timeout_s:
             time.sleep(3)
