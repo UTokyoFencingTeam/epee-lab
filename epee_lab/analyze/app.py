@@ -21,6 +21,7 @@ ROOT = Path(config.__file__).resolve().parent.parent
 RESULTS = ROOT / "data" / "app_results"
 PROFILE = ROOT / "data" / "gemini-profile"
 APP_URL = "https://gemini.google.com/app"
+APP_MODE = __import__("os").environ.get("EPEE_APP_MODE", "")   # e.g. "Neon" (the app's model picker); "" = auto
 LIMIT_HINTS = ("上限に達し", "制限に達し", "reached your limit", "limit reached", "try again later", "後でもう一度")
 
 
@@ -133,9 +134,26 @@ class GeminiApp:
             return False
         return "accounts.google.com" not in self.page.url and not self.page.locator("a[href*='ServiceLogin']").count()
 
+    def select_mode(self, name: str) -> None:
+        """Pick a model in the app's mode menu (e.g. "Neon"); raise if it is missing or locked."""
+        p = self.page
+        btn = p.locator("button[aria-label*='モード選択'], button[aria-label*='mode picker' i]").first
+        btn.wait_for(state="visible", timeout=30000)
+        if name.lower() in (btn.get_attribute("aria-label") or "").lower():
+            return
+        btn.click()
+        item = p.locator("[role=menuitem], [role=menuitemradio]").filter(has_text=name).first
+        item.wait_for(state="visible", timeout=10000)
+        item.click()
+        time.sleep(1)
+        if name.lower() not in (btn.get_attribute("aria-label") or "").lower():
+            raise RuntimeError(f"app mode {name} could not be selected")
+
     def ask(self, prompt: str, timeout_s: int = 600) -> str:
         p = self.page
         p.goto(APP_URL, wait_until="domcontentloaded")          # a fresh chat for every request
+        if APP_MODE:
+            self.select_mode(APP_MODE)
         box = p.locator("rich-textarea div.ql-editor").first   # a locator re-finds the box if the page re-renders it
         box.wait_for(state="visible", timeout=30000)
         time.sleep(3)
@@ -188,6 +206,9 @@ def analyze_one(app: GeminiApp, v) -> dict:
     partial = []
     for s, e in G.match_windows(dur):
         partial.append({"s": s, "data": clean_match(parse_json(app.ask(match_prompt(url, s, e))))})
+    if all(w["data"]["is_epee_men"] is None and not w["data"]["bouts"] for w in partial):
+        # e.g. "the video cannot be accessed": not an analysis, keep the video in the queue
+        raise ValueError("reply without any analysis: " + partial[0]["data"]["summary_ja"][:80])
     return {"video_id": v["id"], "mode": "match", "partial": partial}
 
 
