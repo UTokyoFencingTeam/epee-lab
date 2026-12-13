@@ -274,3 +274,15 @@ def test_kind_rules_streams_and_tactical():
     assert kind_of("23/24 Cali Epee GP | Commentary Feed", "", None)[0] == "match"
     assert kind_of("Tactical Machete with Sawback Blade", "", None)[0] != "tactics"
     assert kind_of("Epee tactics: distance", "", None)[0] == "tactics"
+
+
+def test_news_reports():
+    from epee_lab.classify.rules import news_of
+    assert news_of("加納が金メダル フェンシング男子エペ", "共同通信  KYODO NEWS", 36)
+    assert news_of("【LIVE】メダリスト記者会見 男子エペ団体", "Tokyo 2020", 1423)
+    assert news_of("東京五輪フェンシング男子エペ団体「金」の山田優選手に三重県民栄誉賞", "中京テレビ", 37)
+    # a full broadcast of a bout by a news channel stays a match
+    assert not news_of("2016 리우 올림픽 남자 펜싱 에페 결승 박상영 : 게자 임레", "JTBC News", 1176)
+    assert not news_of("【加納虹輝！地元・愛知で連覇達成】男子エペ個人 決勝ハイライト", "【公式】TBS スポーツ", 275)
+    assert not news_of("Bout of the week: Kano v Borel", "Fencing News Channel", 120)
+    assert not news_of("C2 - Vet 70 Men's Foil (Newsome v Moreau)", "USA Fencing", 2717)

@@ -129,6 +129,27 @@ STREAM = r"(?:commentary|daily|main) (?:feed|stream|steam)|commentary steam|\bpi
          r"\b(?:red|blue|green|yellow) piste|\bday ?\d+\b.*\b(?:piste|session|feed|finals?)\b|live ?stream"
 
 
+# TV / newspaper / aggregator news channels (their clips are reports, not bouts or lessons)
+NEWS_CHANNEL = (r"news|ニュース|報道|\bANN\b|\bJNN\b|\bFNN\b|\bNNN\b|共同通信|時事通信|産経|毎日新聞|朝日新聞|読売|日経|"
+                r"中日新聞|新聞|arirang|euronews|reuters|\bAFP\b|\bBBC\b|\bCNN\b|wowkorea|yahoo|연합|뉴스|新闻|сми|вести")
+# reports about people rather than footage of fencing (any channel)
+NEWS_TITLE = (r"会見|記者会見|県民栄誉賞|市民栄誉賞|凱旋|表敬|報告会|祝賀|パレード|press conference|"
+              r"ニュース|news|速報|기자회견|뉴스")
+NEWS_KEEP = r"fenc|フェンシング|escrim|scherm|esgrim|fecht|击剑|펜싱|фехтов"   # a fencing channel that is called "… News"
+
+
+def news_of(title: str, channel: str | None, duration_s: int | None) -> bool:
+    """A news report: short clip from a news channel, or a press conference / hometown report from anyone.
+    Full broadcasts of a bout by a news channel (10 min or more, no press conference) stay matches."""
+    title, channel, d = title or "", channel or "", duration_s or 0
+    if re.search(r"会見|press conference|기자회견", title, re.I):
+        return True
+    news_ch = re.search(NEWS_CHANNEL, channel, re.I) and not re.search(NEWS_KEEP, channel, re.I)
+    if news_ch:
+        return d < 600
+    return bool(re.search(NEWS_TITLE, title, re.I)) and d < 600
+
+
 def kind_of(title: str, desc: str, hint: str | None) -> tuple[str, float]:
     tl = title.lower()
     if re.search(STREAM, tl, re.I):
@@ -335,6 +356,8 @@ def classify_video(con, v) -> dict:
         if is_me2 is not None and wconf2 >= 0.85:
             is_me, wconf = is_me2, wconf2 - 0.15
     kind, kconf = kind_of(title, desc, hint)
+    if news_of(title, v["channel_title"], v["duration_s"]):
+        kind, kconf = "news", 0.7
     if is_me == 0 and kind == "match":
         kind = "other"
     level = level_of(title) or (level_of(desc[:300]) if kind == "match" else None)

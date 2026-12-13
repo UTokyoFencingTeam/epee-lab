@@ -115,16 +115,27 @@ def run(max_requests: int = 20, batch_size: int = 150, use_ai: bool = True) -> d
             con.execute("UPDATE videos SET is_epee_men=?, weapon_conf=?, epee_source='rule' WHERE id=?", (me, conf, v["id"]))
             st["weapon_rule"] += 1
     # kind rules improve over time: re-read the kind of rows still labelled by rules
-    from .rules import kind_of
+    from .rules import kind_of, news_of
     st["kind_rule"] = 0
-    for v in con.execute("SELECT id, title, description, discovered_via, kind, is_epee_men FROM videos WHERE kind_source='rule'").fetchall():
+    for v in con.execute("SELECT id, title, description, discovered_via, kind, is_epee_men, channel_title, duration_s FROM videos WHERE kind_source='rule'").fetchall():
         via = v["discovered_via"] or ""
         k, conf = kind_of(v["title"] or "", v["description"] or "", via.split(":")[1] if via.startswith("search:") else None)
+        if news_of(v["title"], v["channel_title"], v["duration_s"]):
+            k, conf = "news", 0.7
         if v["is_epee_men"] == 0 and k == "match":
             k = "other"   # same as classify_video: bouts of other events are "other"
         if k != v["kind"]:
             con.execute("UPDATE videos SET kind=?, kind_conf=? WHERE id=?", (k, conf, v["id"]))
             st["kind_rule"] += 1
+    # news reports whose kind the analysis set (it only knows match / lesson / tactics)
+    st["news"] = 0
+    for v in con.execute("SELECT id, title, channel_title, duration_s FROM videos WHERE kind_source='ai' AND kind!='news'").fetchall():
+        if news_of(v["title"], v["channel_title"], v["duration_s"]):
+            con.execute("UPDATE videos SET kind='news' WHERE id=?", (v["id"],)); st["news"] += 1
+    # pending analyses of news reports: not worth the free video hours
+    st["news_jobs_closed"] = con.execute(
+        "UPDATE jobs SET status='failed', last_error='skipped news report' WHERE kind='analyze_video' AND status='pending' "
+        "AND CAST(json_extract(payload,'$.video_id') AS INTEGER) IN (SELECT id FROM videos WHERE kind='news')").rowcount
     con.commit()
     # FIE event codes are exact: they win over earlier title guesses (rule or the title-reading AI)
     from .rules import fie_code
