@@ -29,7 +29,10 @@ document.addEventListener('visibilitychange', () => {
 function catalog() {
   if (!catP) {
     loadedAt = Date.now();
-    catP = getJSON('/data/catalog.json').then((c) => {
+    catP = Promise.all([getJSON('/data/catalog.json'), getJSON('/api/reports/hidden').catch(() => [])]).then(([c, hidden]) => {
+      // videos members reported as not fencing disappear at once (the batch removes them for good later)
+      const hid = new Set(hidden);
+      if (hid.size) c.videos = c.videos.filter((v) => !hid.has(v.id));
       c.byId = new Map(c.videos.map((v) => [v.id, v]));
       c.fencerById = new Map(c.fencers.map((f) => [f.id, f]));
       c.maxId = c.videos.reduce((m, v) => Math.max(m, v.id), 0);
@@ -118,8 +121,10 @@ const SORTS = {
   new: (a, b) => cmp(nz(b._x.yr), nz(a._x.yr)) || cmp(b.published_at || '', a.published_at || '') || b.id - a.id,
   old: (a, b) => cmp(nz(a._x.yr), nz(b._x.yr)) || cmp(a.published_at || '', b.published_at || '') || a.id - b.id,
   duration: (a, b) => cmp(nz(b.duration_s), nz(a.duration_s)) || b.id - a.id,
-  relevance: (a, b) => cmp(b.analysis_state === 'done', a.analysis_state === 'done') || cmp(!a.competition?.level, !b.competition?.level)
-    || cmp(b.published_at || '', a.published_at || '') || b.id - a.id,
+  // default: analyzed first, then confirmed men's épée, then known events, newest within each
+  relevance: (a, b) => cmp(b.analysis_state === 'done', a.analysis_state === 'done') || cmp(b.is_epee_men === 1, a.is_epee_men === 1)
+    || cmp(!a.competition?.level && !a._x.lvl, !b.competition?.level && !b._x.lvl)
+    || cmp(nz(b._x.yr), nz(a._x.yr)) || cmp(b.published_at || '', a.published_at || '') || b.id - a.id,
 };
 
 function card(v, st) {
@@ -138,7 +143,7 @@ async function search(p) {
     const key = (id) => (BigInt(id) * 2654435761n + seed * 40503n) % 4294967291n;
     const k = new Map(hits.map((v) => [v.id, key(v.id)]));
     hits.sort((a, b) => (k.get(a.id) < k.get(b.id) ? -1 : k.get(a.id) > k.get(b.id) ? 1 : a.id - b.id));
-  } else hits.sort(SORTS[p.sort] || SORTS.new);
+  } else hits.sort(SORTS[p.sort] || SORTS.relevance);
   const per = Math.max(1, Math.min(100, Number(p.per) || 20)), page = Math.max(1, Number(p.page) || 1);
   return { total: hits.length, page, per, items: hits.slice((page - 1) * per, page * per).map((v) => card(v, st)), _all: hits };
 }
@@ -446,6 +451,8 @@ on('GET', /^\/api\/admin\/dashboard$/, async () => {
 
 // writes: add what the Worker cannot know (catalog max id, titles, snapshots), refresh personal state
 const snapOf = (v) => v && { title: v.title, platform: v.platform, platform_id: v.platform_id, url: v.url, duration_s: v.duration_s, kind: v.kind, channel_title: v.channel_title };
+on('POST', /^\/api\/videos\/(\d+)\/report$/, async (m, path, o) => { const r = await rawApi(path, o); catP = null; recP = null; return r; });
+on('DELETE', /^\/api\/admin\/reports\/(\d+)$/, async (m, path, o) => { const r = await rawApi(path, o); catP = null; return r; });
 on('POST', /^\/api\/saved$/, async (m, path, o) => { const r = await rawApi(path, { ...o, body: { ...o.body, max_id: (await catalog()).maxId } }); invalidate(); return r; });
 on('POST', /^\/api\/saved\/(\d+)\/seen$/, async (m, path, o) => { const r = await rawApi(path, { ...o, body: { max_id: (await catalog()).maxId } }); invalidate(); return r; });
 on('POST', /^\/api\/notes$/, async (m, path, o) => {

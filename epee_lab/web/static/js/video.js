@@ -90,6 +90,7 @@ export async function videoView(root, { id }, query, ctx) {
           <a class="btn" href="${safeUrl(v.url)}" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
           ${club ? html`<a class="btn" href="#/club">部内動画一覧</a>` : ''}
         </div>
+        ${club ? '' : html`<p class="report-line"><button type="button" class="btn tiny" data-act="report">フェンシングと関係ない動画を報告</button></p>`}
         ${club && v.description ? html`<p class="desc club-memo">${v.description}</p>` : ''}
       </header>
 
@@ -555,6 +556,21 @@ export async function videoView(root, { id }, query, ctx) {
         break;
       }
       case 'addpl': playlistSheet(); break;
+      case 'report':
+        formSheet({
+          title: '関係ない動画を報告',
+          submitLabel: '報告して一覧から消す',
+          fields: html`<p>「${d.video.title}」を全員の一覧から消します。管理者があとで確認し、間違いなら戻します。</p>
+            <div class="field"><label for="rp-r">理由（任意）</label>
+              <select id="rp-r" name="reason"><option value="">選ばない</option><option>フェンシングではない（ゲーム・他の競技など）</option>
+                <option>男子エペではない（女子・フルーレ・サーブル）</option><option>その他</option></select></div>`,
+          async onSubmit(fd) {
+            await api(`/api/videos/${vid}/report`, { method: 'POST', body: { reason: String(fd.get('reason') || ''), title: d.video.title } });
+            toast('報告しました。一覧から消えます');
+            history.back();
+          },
+        });
+        break;
       case 'note-t': noteT = curTime(); b.textContent = `位置 ${fmtT(noteT)}`; break;
       case 'note-here': noteHereForm(); break;
       case 'notes-jump': root.querySelector('#notes-sec')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;

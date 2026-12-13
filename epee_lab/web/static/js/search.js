@@ -96,7 +96,7 @@ export async function searchView(root, params, query, ctx) {
   const aq = apiQuery(f);
   const srcMap = {};
   for (const k of ['official', 'verified', 'ai']) if (v.sources?.[k]) srcMap[k] = `${v.sources[k]}以上`;
-  const sortMap = { new: '新しい順', old: '古い順', relevance: '関連度順', duration: '長さ順', random: 'ランダム' };
+  const sortMap = { relevance: 'おすすめ順', new: '新しい順', old: '古い順', duration: '長さ順', random: 'ランダム' };
 
   setHTML(root, html`<section class="search">
     <form class="search-form" role="search">
@@ -107,7 +107,7 @@ export async function searchView(root, params, query, ctx) {
       <div class="toolbar">
         <button type="button" class="btn" data-act="toggle" aria-expanded="${open}" aria-controls="filters">絞り込み${nActive ? html` <span class="count">${nActive}</span>` : ''}</button>
         <label class="sr-only" for="f-sort">並び順</label>
-        <select id="f-sort" name="sort" data-autosubmit>${Object.entries(sortMap).map(([k, l]) => html`<option value="${k}" ${(f.sort || 'new') === k ? 'selected' : ''}>${l}</option>`)}</select>
+        <select id="f-sort" name="sort" data-autosubmit>${Object.entries(sortMap).map(([k, l]) => html`<option value="${k}" ${(f.sort || 'relevance') === k ? 'selected' : ''}>${l}</option>`)}</select>
         <input type="hidden" name="seed" value="${f.seed}">
         ${f.sort === 'random' ? html`<button type="button" class="btn small" data-act="reshuffle" aria-label="ランダムの順番を混ぜ直す">🎲 混ぜ直す</button>` : ''}
         ${nActive || f.q ? html`<button type="button" class="btn small" data-act="save-search">☆ 条件を保存</button>` : ''}
@@ -175,7 +175,7 @@ export async function searchView(root, params, query, ctx) {
     const nf = {};
     for (const k of SINGLE) nf[k] = (fd.get(k) || '').toString().trim();
     for (const k of MULTI) nf[k] = fd.getAll(k).map(String);
-    if (nf.sort === 'new') nf.sort = '';
+    if (nf.sort === 'relevance') nf.sort = '';
     if (nf.sort !== 'random') nf.seed = '';
     else if (!nf.seed) nf.seed = newSeed();
     return nf;

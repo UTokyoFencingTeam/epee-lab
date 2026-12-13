@@ -231,3 +231,46 @@ def test_fie_channel_event_codes():
     assert fie_code("5032011 ms GP individual Budapest") == 0
     assert fie_code("2021 151 T04 02 F S Individual Budapest HUN WC PODIUM BERDER FRA vs YOON KOR") == 0
     assert fie_code("2021 T08 M E Individual Kazan WC") == 1
+
+
+def test_member_reports_hide_videos():
+    from epee_lab.classify import screen
+    con = db.get()
+    for pid in ("rpA", "rpB"):
+        con.execute("INSERT INTO videos(platform_id,url,title,kind) VALUES(?,?,?,'match')", (pid, "https://youtu.be/" + pid, pid))
+    a = con.execute("SELECT id FROM videos WHERE platform_id='rpA'").fetchone()[0]
+    b = con.execute("SELECT id FROM videos WHERE platform_id='rpB'").fetchone()[0]
+    con.commit()
+    rows = [{"results": [{"video_id": a, "reason": "", "status": "hidden"},
+                         {"video_id": b, "reason": "男子エペではない（女子・フルーレ・サーブル）", "status": "hidden"}]}]
+    sql, st = screen.apply_reports(json.dumps(rows))
+    assert st["hidden"] == 1 and st["not_men_epee"] == 1 and f"video_id={a}" in sql
+    assert con.execute("SELECT not_fencing FROM videos WHERE id=?", (a,)).fetchone()[0] == 1
+    assert con.execute("SELECT is_epee_men FROM videos WHERE id=?", (b,)).fetchone()[0] == 0
+    screen.apply_reports(json.dumps([{"results": [{"video_id": b, "status": "restored"}]}]))
+    assert con.execute("SELECT is_epee_men FROM videos WHERE id=?", (b,)).fetchone()[0] is None
+
+
+def test_streams_last_or_skipped():
+    from epee_lab.analyze import gemini as G
+    con = db.get()
+    rows = [("stA", 9 * 3600, 1), ("stB", 9 * 3600, None), ("stC", 600, 1)]
+    for pid, dur, me in rows:
+        con.execute("INSERT INTO videos(platform_id,url,title,kind,duration_s,is_epee_men) VALUES(?,?,?, 'match',?,?)",
+                    (pid, "https://youtu.be/" + pid, "Men's Epee " + pid, dur, me))
+        vid = con.execute("SELECT id FROM videos WHERE platform_id=?", (pid,)).fetchone()[0]
+        con.execute("INSERT INTO jobs(kind,key,payload) VALUES('analyze_video',?,?)", (str(vid), json.dumps({"video_id": vid})))
+    con.commit()
+    G.reprioritize(con)
+    st = {pid: con.execute("SELECT j.status, j.priority FROM jobs j JOIN videos v ON v.id=CAST(j.key AS INT) WHERE v.platform_id=?", (pid,)).fetchone()
+          for pid, _, _ in rows}
+    assert st["stB"][0] == "failed"
+    assert st["stA"][0] == "pending" and st["stA"][1] > st["stC"][1] + 900
+
+
+def test_kind_rules_streams_and_tactical():
+    from epee_lab.classify.rules import kind_of
+    assert kind_of("European Championships 2019 Day 05 Commentary Feed - Piste Red", "", None)[0] == "match"
+    assert kind_of("23/24 Cali Epee GP | Commentary Feed", "", None)[0] == "match"
+    assert kind_of("Tactical Machete with Sawback Blade", "", None)[0] != "tactics"
+    assert kind_of("Epee tactics: distance", "", None)[0] == "tactics"

@@ -137,3 +137,15 @@ CREATE TABLE IF NOT EXISTS user_discord (
   n_recent INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT DEFAULT (datetime('now'))
 );
+
+-- members report videos that have nothing to do with fencing: hidden for everyone at once, written into the
+-- batch DB (videos.not_fencing) by the next daily / publish run. An admin can put one back (status 'restored').
+CREATE TABLE IF NOT EXISTS video_reports (
+  video_id INTEGER PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  reason TEXT,
+  title TEXT,
+  status TEXT NOT NULL DEFAULT 'hidden',  -- hidden | restored
+  created_at TEXT DEFAULT (datetime('now')),
+  applied_at TEXT
+);

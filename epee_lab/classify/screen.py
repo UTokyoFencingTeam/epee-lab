@@ -114,6 +114,18 @@ def run(max_requests: int = 20, batch_size: int = 150, use_ai: bool = True) -> d
         if me is not None:
             con.execute("UPDATE videos SET is_epee_men=?, weapon_conf=?, epee_source='rule' WHERE id=?", (me, conf, v["id"]))
             st["weapon_rule"] += 1
+    # kind rules improve over time: re-read the kind of rows still labelled by rules
+    from .rules import kind_of
+    st["kind_rule"] = 0
+    for v in con.execute("SELECT id, title, description, discovered_via, kind, is_epee_men FROM videos WHERE kind_source='rule'").fetchall():
+        via = v["discovered_via"] or ""
+        k, conf = kind_of(v["title"] or "", v["description"] or "", via.split(":")[1] if via.startswith("search:") else None)
+        if v["is_epee_men"] == 0 and k == "match":
+            k = "other"   # same as classify_video: bouts of other events are "other"
+        if k != v["kind"]:
+            con.execute("UPDATE videos SET kind=?, kind_conf=? WHERE id=?", (k, conf, v["id"]))
+            st["kind_rule"] += 1
+    con.commit()
     # FIE event codes are exact: they win over earlier title guesses (rule or the title-reading AI)
     from .rules import fie_code
     for v in con.execute("SELECT id, title, is_epee_men FROM videos WHERE kind!='club' AND (COALESCE(epee_source,'rule')='rule' "
@@ -160,3 +172,30 @@ def run(max_requests: int = 20, batch_size: int = 150, use_ai: bool = True) -> d
     st["left_unchecked"] = len(unsure)
     st["jobs_closed"] = drop_jobs(con)
     return st
+
+
+def apply_reports(wrangler_json: str) -> tuple[str, dict]:
+    """Members' "not fencing" reports from D1 (video_reports) → the batch DB. Returns SQL marking them applied in D1."""
+    data = json.loads(wrangler_json or "[]")
+    rows = [r for block in (data if isinstance(data, list) else [data]) for r in (block.get("results") or [])]
+    db.init_db()
+    con = db.get()
+    st = {"hidden": 0, "not_men_epee": 0, "restored": 0}
+    done = []
+    for r in rows:
+        vid = int(r["video_id"])
+        if r.get("status") == "restored":
+            con.execute("UPDATE videos SET not_fencing=0 WHERE id=?", (vid,))
+            con.execute("UPDATE videos SET is_epee_men=NULL, epee_source='rule', epee_note=NULL WHERE id=? AND epee_note='reported by a member'", (vid,))
+            st["restored"] += 1
+        elif "男子エペではない" in (r.get("reason") or ""):
+            con.execute("UPDATE videos SET is_epee_men=0, epee_source='manual', epee_note='reported by a member' WHERE id=?", (vid,))
+            st["not_men_epee"] += 1
+        else:
+            con.execute("UPDATE videos SET not_fencing=1 WHERE id=?", (vid,))
+            st["hidden"] += 1
+        done.append(vid)
+    con.commit()
+    st["jobs_closed"] = drop_jobs(con)
+    sql = "".join(f"UPDATE video_reports SET applied_at=datetime('now') WHERE video_id={v};\n" for v in done)
+    return sql, st

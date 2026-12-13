@@ -59,6 +59,12 @@ jobs:
         if: steps.check.outputs.go
         run: python cli.py lesson-captions --max 45 || true
 
+      - name: Members' "not fencing" reports
+        if: steps.check.outputs.go
+        run: |
+          (cd cf && npx wrangler d1 execute epee-lab --remote --file schema.sql >/dev/null && npx wrangler d1 execute epee-lab --remote --json --command "SELECT video_id, reason, status FROM video_reports WHERE applied_at IS NULL") > /tmp/reports.json || echo "[]" > /tmp/reports.json
+          python cli.py apply-reports /tmp/reports.json --out /tmp/reports_done.sql || true
+
       - name: Hide videos that are not sport fencing (Apex 「エペ」, HEMA, kendo...)
         if: steps.check.outputs.go
         run: python cli.py screen-fencing || true
@@ -69,6 +75,7 @@ jobs:
           python cli.py build-catalog --out cf/public/data
           sh cf/build.sh
           cd cf && npx wrangler d1 execute epee-lab --remote --file schema.sql && npx wrangler deploy
+          if [ -s /tmp/reports_done.sql ]; then npx wrangler d1 execute epee-lab --remote --file /tmp/reports_done.sql; fi
 
       - name: Save the DB and clear the hand-off
         if: steps.check.outputs.go

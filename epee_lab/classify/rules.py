@@ -27,7 +27,7 @@ ME_CODES = r"(?:\bME\b|\bMEI\b|\bMET\b|\bMTE\b|\bEMI\b|\bEMT\b|\bY\d{2}ME\b|\bSM
 
 # ---------- kind ----------
 LESSON = r"(?:lesson|le[cç]on|lezione|урок|lecci[oó]n|drill|exercise|exercice|esercizi|training|entra[iî]nement|allenamento|tutorial|how to|technique|footwork|warm[- ]?up|レッスン|練習|トレーニング|フットワーク|ドリル|稽古)"
-TACTICS = r"(?:tough calls?|seconde? intention|second intention|decisions?|how .{0,20} works|analysis|analyse|analisi|breakdown|tactic|tactique|tattic|strategy|strat[ée]gie|explained|explain|commentary|review|разбор|тактик|解説|戦術|分析|考察)"
+TACTICS = r"(?:tough calls?|seconde? intention|second intention|decisions?|how .{0,20} works|analysis|analyse|analisi|breakdown|\btactics?\b|tactique|tattic|strategy|strat[ée]gie|explained|explain|commentary|review|разбор|тактик|解説|戦術|分析|考察)"
 VS = r"(?:\s(?:v|vs|v\.|vs\.|VS|Vs|versus|contre|contro|против)\s|\s[-–—]\s(?=[A-ZÀ-Ý]{2,}))"
 ROUND_PATTERNS = [
     (r"\b(?:bronze)\b|3位決定", "BRONZE"),
@@ -124,8 +124,15 @@ def weapon_gender(text: str) -> tuple[int | None, float]:
     return None, 0.0
 
 
+# live / piste streams of a competition (they say "commentary" but are bouts, not analysis)
+STREAM = r"(?:commentary|daily|main) (?:feed|stream|steam)|commentary steam|\bpiste (?:red|blue|green|yellow|rouge|bleue|verte|jaune|\d)|" \
+         r"\b(?:red|blue|green|yellow) piste|\bday ?\d+\b.*\b(?:piste|session|feed|finals?)\b|live ?stream"
+
+
 def kind_of(title: str, desc: str, hint: str | None) -> tuple[str, float]:
     tl = title.lower()
+    if re.search(STREAM, tl, re.I):
+        return "match", 0.7
     if re.search(LESSON, tl, re.I):
         return "lesson", 0.75
     if re.search(TACTICS, tl, re.I):

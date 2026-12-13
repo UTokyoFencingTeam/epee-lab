@@ -231,6 +231,28 @@ route('POST', '/api/me/password', async ({ env, u, body }) => {
   return json({ ok: true }, 200, { 'set-cookie': cookieHeader(await makeToken(env, u.id, epoch)) });
 });
 
+// ---------- reports: "this video is not fencing" ----------
+route('POST', '/api/videos/:id/report', async ({ env, u, p, body }) => {
+  const vid = int(p.id, 'id');
+  if (vid >= CLUB_BASE) throw bad('部内動画は報告の対象外です（削除は追加した人か管理者が行えます）');
+  await env.DB.prepare("INSERT INTO video_reports(video_id,user_id,reason,title) VALUES(?,?,?,?) " +
+    "ON CONFLICT(video_id) DO UPDATE SET status='hidden', user_id=excluded.user_id, reason=excluded.reason, created_at=datetime('now'), applied_at=NULL")
+    .bind(vid, u.id, str(body, 'reason', 200), str(body, 'title', 300)).run();
+  return json({ ok: true });
+});
+route('GET', '/api/reports/hidden', async ({ env }) =>
+  json((await all(env.DB.prepare("SELECT video_id FROM video_reports WHERE status='hidden'"))).map((r) => r.video_id)));
+route('GET', '/api/admin/reports', async ({ env, u }) => {
+  needAdmin(u);
+  return json(await all(env.DB.prepare('SELECT r.*, COALESCE(x.display_name,x.username) reporter FROM video_reports r ' +
+    'LEFT JOIN users x ON x.id=r.user_id ORDER BY r.created_at DESC LIMIT 200')));
+});
+route('DELETE', '/api/admin/reports/:id', async ({ env, u, p }) => {
+  needAdmin(u);
+  await env.DB.prepare("UPDATE video_reports SET status='restored', applied_at=NULL WHERE video_id=?").bind(int(p.id, 'id')).run();
+  return json({ ok: true });
+});
+
 // ---------- Discord: post a video (link + comment) to the member's own channel via its webhook ----------
 const WEBHOOK_RE = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/(\d{5,25})\/([\w-]{20,120})$/;
 const YT_RE = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/;

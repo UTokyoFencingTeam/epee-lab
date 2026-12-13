@@ -82,6 +82,11 @@ jobs:
       - name: Daily pipeline
         run: python cli.py daily
 
+      - name: Members' "not fencing" reports
+        run: |
+          (cd cf && npx wrangler d1 execute epee-lab --remote --file schema.sql >/dev/null && npx wrangler d1 execute epee-lab --remote --json --command "SELECT video_id, reason, status FROM video_reports WHERE applied_at IS NULL") > /tmp/reports.json || echo "[]" > /tmp/reports.json
+          python cli.py apply-reports /tmp/reports.json --out /tmp/reports_done.sql || true
+
       - name: Hide videos that are not sport fencing (Apex 「エペ」, HEMA, kendo...)
         run: python cli.py screen-fencing || true
 
@@ -110,6 +115,7 @@ jobs:
           for f in /tmp/app/*.json.gz.enc; do [ -f "$f" ] && gh release delete-asset app-results "$(basename "$f")" -y; done
           # the corrections are now in the saved DB: mark them applied on the site
           if [ -s /tmp/edits_done.sql ]; then (cd cf && npx wrangler d1 execute epee-lab --remote --file /tmp/edits_done.sql); fi
+          if [ -s /tmp/reports_done.sql ]; then (cd cf && npx wrangler d1 execute epee-lab --remote --file /tmp/reports_done.sql); fi
 
       - name: Weekly backup of member data (D1, encrypted)
         if: github.event.schedule && always()

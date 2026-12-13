@@ -8,16 +8,18 @@ const num = (n) => (n == null ? '-' : Number(n).toLocaleString());
 
 export async function adminView(root, p, q, ctx) {
   if (!isAdmin()) { setHTML(root, errorHtml({ message: '管理者のみ利用できます。' })); return; }
-  let d, users = [], invites = [];
+  let d, users = [], invites = [], reports = [];
   const load = async () => {
-    const [dash, us, inv] = await Promise.all([
+    const [dash, us, inv, rep] = await Promise.all([
       api('/api/admin/dashboard'),
       api('/api/admin/users').catch(() => []),
       api('/api/admin/invites').catch(() => []),
+      api('/api/admin/reports').catch(() => []),
     ]);
     d = dash;
     users = Array.isArray(us) ? us : (us?.users || []);
     invites = Array.isArray(inv) ? inv : [];
+    reports = Array.isArray(rep) ? rep : [];
   };
   const inviteUrl = (code) => `${location.origin}/#/register?code=${encodeURIComponent(code)}`;
   const INVITE_STATE = { active: ['有効', ' ok'], expired: ['期限切れ', ''], used_up: ['上限に到達', ''], revoked: ['無効', ' dead'] };
@@ -106,6 +108,14 @@ export async function adminView(root, p, q, ctx) {
           <td>${r.ok == null ? html`<span class="badge">実行中</span>` : r.ok ? html`<span class="badge ok">成功</span>` : html`<span class="badge dead">失敗</span>`}</td>
           <td class="small">${typeof r.summary === 'object' && r.summary ? JSON.stringify(r.summary) : r.summary || ''}</td></tr>`)}</tbody></table></div>` : emptyState('実行履歴はありません。')}
 
+      <h2>「関係ない動画」の報告</h2>
+      <p class="muted small">部員が報告した動画は、すぐに全員の一覧から消えます。間違いなら「戻す」を押してください。</p>
+      ${reports.length ? html`<ul class="users">${reports.slice(0, 50).map((r) => html`<li><span>
+          <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(r.title || '')}" target="_blank" rel="noopener noreferrer">${r.title || `#${r.video_id}`}</a>
+          <span class="muted small">${r.reporter || ''} · ${fmtDateTime(r.created_at)}${r.reason ? ' · ' + r.reason : ''}</span></span>
+          ${r.status === 'hidden' ? html`<button type="button" class="btn tiny" data-act="report-undo" data-id="${r.video_id}">戻す</button>` : html`<span class="muted small">戻し済み</span>`}</li>`)}</ul>`
+    : emptyState('報告はまだありません。')}
+
       <h2>招待コード（新規登録）</h2>
       <p class="muted small">リンクを部員に送ると、各自でユーザー名とパスワードを決めて登録できます（権限はメンバー）。</p>
       <button type="button" class="btn" data-act="invite-add">＋ 招待コードを発行</button>
@@ -156,6 +166,10 @@ export async function adminView(root, p, q, ctx) {
         case 'invite-copy':
           if (await copyText(inviteUrl(b.dataset.code))) toast('登録用リンクをコピーしました');
           else window.prompt('このリンクをコピーしてください', inviteUrl(b.dataset.code));
+          break;
+        case 'report-undo':
+          await api(`/api/admin/reports/${b.dataset.id}`, { method: 'DELETE' });
+          toast('一覧に戻しました'); await reload();
           break;
         case 'invite-share':
           await shareLink('Épée Lab 新規登録', inviteUrl(b.dataset.code));
