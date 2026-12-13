@@ -3,6 +3,15 @@
 # GitHub Actions run (encrypted release asset "app-results"). Started by launchd several times a day.
 set -eu
 cd "$(dirname "$0")/.."
+# GitHub sometimes drops scheduled runs: if the 04:40 JST "daily" has not started by 08:30, start it here
+if [ "$(date +%H%M)" -ge 0830 ]; then
+  since=$(date -u -v-1d '+%Y-%m-%dT19:40:00Z'); [ "$(date -u +%H%M)" -ge 1940 ] && since=$(date -u '+%Y-%m-%dT19:40:00Z')
+  last=$(GH_TOKEN=$(gh auth token -u utokyofencing-jpg) gh run list -R UTokyoFencingTeam/epee-lab -w daily -L 1 --json createdAt -q '.[0].createdAt' 2>/dev/null || echo x)
+  if [ -n "$last" ] && [ "$last" != x ] && [[ "$last" < "$since" ]]; then
+    echo "$(date '+%m-%d %H:%M') daily run missing since $since: starting it"
+    GH_TOKEN=$(gh auth token -u utokyofencing-jpg) gh workflow run daily -R UTokyoFencingTeam/epee-lab || true
+  fi
+fi
 # one run at a time (launchd starts it several times a day; a run ends at the app's daily limit)
 # the web app said its usage window is used up: wait for the reset without downloading anything
 if [ -f data/app_queue/limit_until ] && [ "$(date +%s)" -lt "$(cat data/app_queue/limit_until)" ]; then
