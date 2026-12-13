@@ -132,6 +132,12 @@ def run(max_requests: int = 20, batch_size: int = 150, use_ai: bool = True) -> d
     for v in con.execute("SELECT id, title, channel_title, duration_s FROM videos WHERE kind_source='ai' AND kind!='news'").fetchall():
         if news_of(v["title"], v["channel_title"], v["duration_s"]):
             con.execute("UPDATE videos SET kind='news' WHERE id=?", (v["id"],)); st["news"] += 1
+    # analyzed "matches" in which the analysis found no bout and describes photos / narration / studio talk
+    from .rules import NARRATION_SUMMARY
+    for v in con.execute("SELECT id, summary_ja FROM videos v WHERE kind='match' AND analysis_state='done' AND COALESCE(kind_source,'rule')!='manual' "
+                         "AND NOT EXISTS (SELECT 1 FROM bouts b WHERE b.video_id=v.id)").fetchall():
+        if re.search(NARRATION_SUMMARY, v["summary_ja"] or ""):
+            con.execute("UPDATE videos SET kind='news' WHERE id=?", (v["id"],)); st["news"] += 1
     # pending analyses of news reports: not worth the free video hours
     st["news_jobs_closed"] = con.execute(
         "UPDATE jobs SET status='failed', last_error='skipped news report' WHERE kind='analyze_video' AND status='pending' "

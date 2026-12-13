@@ -286,3 +286,13 @@ def test_news_reports():
     assert not news_of("【加納虹輝！地元・愛知で連覇達成】男子エペ個人 決勝ハイライト", "【公式】TBS スポーツ", 275)
     assert not news_of("Bout of the week: Kano v Borel", "Fencing News Channel", 120)
     assert not news_of("C2 - Vet 70 Men's Foil (Newsome v Moreau)", "USA Fencing", 2717)
+
+
+def test_narration_reposts():
+    from epee_lab.classify.rules import news_of, NARRATION_SUMMARY
+    import re
+    assert news_of("銀メダルのフェンシング男子エペ団体！個人で金のエース加納", "Alien Update Zone ", 113)
+    assert news_of("加納虹輝、歴史的快挙！男子エペで日本人初の世界王者誕生", "JP STAR PLAYER ", 368)
+    assert news_of("Campeonatos Panamericanos de Esgrima 2025", "Noticias Venevision", 200)
+    assert re.search(NARRATION_SUMMARY, "加納選手の静止画スライドショー（36秒）であり、試合の連続映像は含まれない。")
+    assert not re.search(NARRATION_SUMMARY, "韓国の男子エペ選手のハイライト（モンタージュ）動画。")
