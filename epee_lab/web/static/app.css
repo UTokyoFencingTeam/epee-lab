@@ -439,3 +439,10 @@ a.badge { text-decoration: none; }
 .club .card.drive-box { display: block; padding: 16px; margin: 12px 0 18px; }
 .drive-box p { margin: 6px 0 10px; }
 .drive-box .adm { display: flex; gap: 8px; flex-wrap: wrap; }
+.cont-block summary { list-style: none; justify-content: space-between; margin-top: 4px; }
+.cont-block summary::-webkit-details-marker { display: none; }
+.cont-block summary h2 { margin: 10px 0; }
+.cont-block summary::after { content: "▾"; color: var(--muted); font-size: 1.1rem; padding: 0 4px; transition: transform .15s; }
+.cont-block details:not([open]) summary::after { transform: rotate(-90deg); }
+.cont-block details[open] > .cards { margin-bottom: 4px; }
+.cont-acts { gap: 6px; }

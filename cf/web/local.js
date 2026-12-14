@@ -418,9 +418,13 @@ on('GET', /^\/api\/recommend(\?.*)?$/, async (m, path) => {
 on('GET', /^\/api\/home$/, async () => {
   const [cat, st] = await Promise.all([catalog(), personal()]);
   const cont = [];
+  // videos the user removed from 「続きから見る」 (this device): they come back only after being watched again
+  let gone = {};
+  try { gone = JSON.parse(localStorage.getItem('epee.contHide') || '{}'); } catch { /* ignore */ }
   for (const h of st.history) {
     const v = cat.byId.get(h.video_id);
     if (!v || (h.t || 0) < 30 || (v.duration_s && h.t >= v.duration_s - 60)) continue;
+    if (gone[h.video_id] === h.t) continue;
     const c = card(v, st);
     c.resume_t = h.t;
     cont.push(c);
