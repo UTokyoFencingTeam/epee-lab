@@ -18,6 +18,7 @@ import shutil
 from pathlib import Path
 
 from . import db, recommend, vocab
+from .classify.rules import event_of, kind_of
 from .web import app as A
 
 SHARDS = 64
@@ -62,6 +63,9 @@ def _facets(con, v, card, comp_year) -> dict:
         acts = [[t["action"], t["source"]] for t in con.execute("SELECT action, source FROM touches WHERE bout_id=? AND action IS NOT NULL", (b["id"],))]
         bouts.append({"A": sides["A"], "B": sides["B"], "act": acts, "nr": b["needs_review"]})
     return {"yr": yr, "lvl": v["event_level"] or (card["competition"] or {}).get("level"), "cty": sorted(cty),
+            "ev": event_of(v["title"] or "", v["is_epee_men"]),
+            # bouts of other events are stored as kind 'other': the title rule says what they really are
+            "k2": kind_of(v["title"] or "", (v["description"] or "")[:400], None)[0] if v["kind"] == "other" else None,
             "txt": " ".join(t for t in text if t).lower(), "b": bouts, "dup": v["duplicate_of"]}
 
 

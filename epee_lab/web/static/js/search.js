@@ -6,7 +6,8 @@ import {
 import { videoCard, attachPickers, fencerPicker, emptyState, errorHtml } from './components.js';
 
 // Keys kept in the hash. `fn` is the fencer display name (hash only, never sent as-is).
-const MULTI = ['kind', 'level', 'age', 'tag'];
+const MULTI = ['ev', 'kind', 'level', 'age', 'tag'];
+const EVENTS = { ME: '男子エペ', WE: '女子エペ', MF: '男子フルーレ', WF: '女子フルーレ', MS: '男子サーブル', WS: '女子サーブル' };
 const SINGLE = ['q', 'year_from', 'year_to', 'country', 'lang', 'any_hand', 'any_grip', 'fencer', 'fn', 'action', 'min_source', 'fav', 'sort', 'seed',
   'a_hand', 'a_grip', 'a_style', 'a_pommeling', 'b_hand', 'b_grip', 'b_style', 'b_pommeling'];
 const SIDE_TRAITS = ['hand', 'grip', 'style', 'pommeling'];
@@ -71,7 +72,7 @@ function sideFields(side, f) {
 function activeChips(f) {
   const chips = [];
   const add = (key, label, val) => chips.push(html`<button type="button" class="chip on" data-act="rm" data-key="${key}" data-val="${val ?? ''}" aria-label="${label} を解除">${label} ×</button>`);
-  for (const k of MULTI) for (const v of f[k]) add(k, k === 'kind' ? kindLabel(v) : k === 'level' ? levelLabel(v) : k === 'age' ? ageLabel(v) : topicLabel(v), v);
+  for (const k of MULTI) for (const v of f[k]) add(k, k === 'ev' ? EVENTS[v] || v : k === 'kind' ? kindLabel(v) : k === 'level' ? levelLabel(v) : k === 'age' ? ageLabel(v) : topicLabel(v), v);
   if (f.year_from || f.year_to) add('year', `${f.year_from || ''}〜${f.year_to || ''}年`);
   if (f.country) add('country', `国籍: ${countryLabel(f.country)}`);
   if (f.lang) add('lang', `言語: ${(v_langs()[f.lang]) || f.lang}`);
@@ -120,6 +121,7 @@ export async function searchView(root, params, query, ctx) {
       <div id="filters" class="filters" ${open ? '' : 'hidden'}>
         <div class="fgroup"><h3>種別</h3>${chipChecks('kind', Object.fromEntries(Object.entries(v.kinds || {}).filter(([k]) => k !== 'club')), f.kind)}</div>
         <div class="fgroup"><h3>大会の規模</h3>${chipChecks('level', Object.fromEntries(Object.entries(v.levels || {}).filter(([k]) => k !== 'JR')), f.level)}</div>
+        <div class="fgroup"><h3>種目 <span class="muted small">（指定なし＝男子エペ）</span></h3>${chipChecks('ev', EVENTS, f.ev)}</div>
         <div class="fgroup"><h3>年齢区分</h3>${chipChecks('age', v.ages, f.age)}</div>
         <div class="fgroup row2">
           ${select('country', countryOpts(v), f.country, { label: '国籍（どちらかの選手）' })}
@@ -195,7 +197,7 @@ export async function searchView(root, params, query, ctx) {
     } else if (act === 'clear') {
       go({ q: f.q }, true);
     } else if (act === 'rm') {
-      const nf = { ...f, kind: [...f.kind], level: [...f.level], age: [...f.age], tag: [...f.tag] };
+      const nf = { ...f, ev: [...f.ev], kind: [...f.kind], level: [...f.level], age: [...f.age], tag: [...f.tag] };
       const key = b.dataset.key;
       if (MULTI.includes(key)) nf[key] = nf[key].filter((x) => x !== b.dataset.val);
       else if (key === 'year') { nf.year_from = ''; nf.year_to = ''; }

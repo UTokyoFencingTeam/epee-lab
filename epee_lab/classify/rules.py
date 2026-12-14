@@ -124,6 +124,38 @@ def weapon_gender(text: str) -> tuple[int | None, float]:
     return None, 0.0
 
 
+FOIL = r"(?:\bfoil\b|fleuret|fioretto|рапир|\bflorett|florete|フルーレ|花[剑劍]|플뢰레)"
+SABRE = r"(?:\bsabre\b|\bsaber\b|sciabola|сабл|säbel|\bsable\b|サーブル|佩[剑劍]|사브르)"
+EV_ZH = {"男重": "ME", "女重": "WE", "男花": "MF", "女花": "WF", "男佩": "MS", "女佩": "WS"}
+
+
+def event_of(title: str, is_epee_men: int | None = None) -> str | None:
+    """Weapon + gender of a video, for the search filter: 'ME', 'WF', … or the weapon alone ('E' / 'F' / 'S')
+    when the gender is not said. None when no single weapon is named (several weapons, or none)."""
+    if is_epee_men == 1:
+        return "ME"
+    t = title or ""
+    m = FIE_FE.search(t)
+    if m:
+        return ((m.group(1) or m.group(3)).replace("F", "W")) + (m.group(2) or m.group(4))
+    x = FIE_CODE.search(t)
+    if x:
+        c = (x.group(1) or x.group(2)).upper()
+        return "WE" if c == "EW" else c
+    for k, c in EV_ZH.items():
+        if k in t:
+            return c
+    tl = _strip_accents(t.lower())
+    ws = [w for w, rx in (("E", EPEE), ("F", FOIL), ("S", SABRE)) if re.search(rx, t, re.I) or re.search(rx, tl, re.I)]
+    if len(ws) != 1:
+        return None
+    men, women = bool(re.search(MEN, tl, re.I)), bool(re.search(WOMEN, tl, re.I))
+    g = "M" if men and not women else "W" if women and not men else ""
+    if ws[0] == "E" and g == "M" and is_epee_men == 0:
+        return "E"   # the analysis said it is not men's épée: don't trust the title
+    return g + ws[0]
+
+
 # live / piste streams of a competition (they say "commentary" but are bouts, not analysis)
 STREAM = r"(?:commentary|daily|main) (?:feed|stream|steam)|commentary steam|\bpiste (?:red|blue|green|yellow|rouge|bleue|verte|jaune|\d)|" \
          r"\b(?:red|blue|green|yellow) piste|\bday ?\d+\b.*\b(?:piste|session|feed|finals?)\b|live ?stream"

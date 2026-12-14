@@ -78,6 +78,9 @@ function sideOk(side, filt, srcs) {
 function matcher(p, st) {
   const terms = String(p.q || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 12);
   const kinds = list(p.kind), levels = list(p.level), ages = list(p.age), tags = list(p.tag);
+  // 種目: 'MF' also takes videos that name the weapon without a gender ('F'); other weapons' bouts are kind 'other'
+  const evs = list(p.ev).filter((e) => /^[MW][EFS]$/.test(e));
+  const evOk = (x) => evs.some((e) => x.ev === e || x.ev === e[1]);
   const countries = list(p.country).slice(0, 10), langs = list(p.lang).slice(0, 10);
   const yf = p.year_from ? Number(p.year_from) : null, yt = p.year_to ? Number(p.year_to) : null;
   const fencer = p.fencer ? Number(p.fencer) : null, fq = String(p.fencer_q || '').toLowerCase();
@@ -88,7 +91,11 @@ function matcher(p, st) {
   return (v) => {
     const x = v._x;
     for (const t of terms) if (!x.txt.includes(t)) return false;
-    if (kinds.length) {
+    if (evs.length) {
+      if (!evOk(x)) return false;
+      const k = v.kind === 'other' ? (x.k2 || 'other') : v.kind;
+      if (kinds.length ? !kinds.includes(k) : !['match', 'lesson', 'tactics'].includes(k)) return false;
+    } else if (kinds.length) {
       if (!kinds.includes(v.kind)) return false;
       if (kinds.every((k) => k === 'match') && v.is_epee_men === 0) return false;
     } else if (p.scope !== 'all') {
@@ -130,6 +137,7 @@ const SORTS = {
 function card(v, st) {
   if (!v) return null;
   const { _x, ...c } = v;
+  if (c.kind === 'other' && ['match', 'lesson', 'tactics'].includes(_x?.k2) && _x?.ev) c.kind = _x.k2;   // another event's bout / lesson
   c.is_fav = !!st?.favSet.has(v.id);
   return c;
 }

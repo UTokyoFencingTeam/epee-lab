@@ -296,3 +296,16 @@ def test_narration_reposts():
     assert news_of("Campeonatos Panamericanos de Esgrima 2025", "Noticias Venevision", 200)
     assert re.search(NARRATION_SUMMARY, "加納選手の静止画スライドショー（36秒）であり、試合の連続映像は含まれない。")
     assert not re.search(NARRATION_SUMMARY, "韓国の男子エペ選手のハイライト（モンタージュ）動画。")
+
+
+def test_event_of():
+    from epee_lab.classify.rules import event_of
+    assert event_of("2018 Wuxi World Championships - MF Ind T8") == "MF"
+    assert event_of("FE W S Individual final") == "WS"
+    assert event_of("全日本選手権 女子フルーレ 決勝") == "WF"
+    assert event_of("Men's Sabre final Paris 2024") == "MS"
+    assert event_of("Foil footwork drill") == "F"
+    assert event_of("男子エペ 決勝", 0) == "E"
+    assert event_of("anything", 1) == "ME"
+    assert event_of("Foil vs Epee vs Sabre explained") is None
+    assert event_of("2024年 世锦赛 女花 决赛") == "WF"
