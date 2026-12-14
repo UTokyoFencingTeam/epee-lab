@@ -213,12 +213,15 @@ function openMenu() {
         <button type="button" class="btn block" data-act="discord">Discord 連携</button>
         ${isAdmin() ? html`<a class="btn block" href="#/admin" data-sheet-close>管理</a>` : ''}
         <button type="button" class="btn block" data-act="logout">ログアウト</button>
+        <button type="button" class="btn block" data-act="update">最新版に更新 <span class="muted small" id="app-ver"></span></button>
       </nav>`,
     onMount(el, close) {
       el.querySelector('[data-act="logout"]').addEventListener('click', () => { close(); logout(); });
       el.querySelector('[data-act="profile"]').addEventListener('click', () => { close(); profileSheet(); });
       el.querySelector('[data-act="password"]').addEventListener('click', () => { close(); passwordSheet(); });
       el.querySelector('[data-act="discord"]').addEventListener('click', () => { close(); discordSettingsSheet(); });
+      el.querySelector('#app-ver').textContent = `（版 ${window.__APP_VER || '?'}）`;
+      el.querySelector('[data-act="update"]').addEventListener('click', hardUpdate);
     },
   });
 }
@@ -315,12 +318,21 @@ async function boot() {
 
 boot();
 
+/** Fetch every app file past the browser cache, then reload (home-screen apps on iPhone keep old files). */
+async function hardUpdate() {
+  const files = ['/', '/static/app.js', '/static/app.css', ...['api', 'util', 'components', 'player', 'video', 'search', 'home', 'club', 'personal',
+    'playlists', 'fencer', 'admin', 'discord', 'local'].map((n) => `/static/js/${n}.js`)];
+  await Promise.all(files.map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
+  try { for (const k of await caches.keys()) await caches.delete(k); } catch { /* no Cache API */ }
+  location.reload();
+}
+
 // The app stays open for days on phones (home-screen app): when a new version is deployed, reload once on return
 // so the screens never run old code against the new server (e.g. Drive videos opened by the old YouTube-only player).
 {
   const probe = () => fetch('/static/version.txt', { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : null)).catch(() => null);
   let tag = null;
-  probe().then((t) => { tag = t; });
+  probe().then((t) => { tag = t; window.__APP_VER = (t || '').trim(); });
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible' || !tag) return;
     const now = await probe();
