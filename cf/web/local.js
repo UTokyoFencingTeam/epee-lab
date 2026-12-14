@@ -444,6 +444,14 @@ on('GET', /^\/api\/playlists\/(\d+)$/, async (m) => {
   }).filter(Boolean);
   return r;
 });
+on('GET', /^\/api\/admin\/usage\/(\d+)$/, async (m) => {
+  const [cat, r] = await Promise.all([catalog(), rawApi(`/api/admin/usage/${m[1]}`)]);
+  r.history = r.history.map((h) => {
+    const v = cat.byId.get(h.video_id);
+    return { ...h, title: v ? v.title : h.video_id >= CLUB_BASE ? '部内動画' : null, duration_s: v?.duration_s };
+  });
+  return r;
+});
 on('GET', /^\/api\/admin\/dashboard$/, async () => {
   const [cat, s] = await Promise.all([catalog(), rawApi('/api/admin/stats')]);
   return { ...(cat.dashboard || {}), cloudflare: true, catalog_generated_at: cat.generated_at, d1: s };

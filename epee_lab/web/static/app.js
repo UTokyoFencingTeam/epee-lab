@@ -8,7 +8,7 @@ import { videoView } from './js/video.js';
 import { fencerView } from './js/fencer.js';
 import { favoritesView, historyView, notesView } from './js/personal.js';
 import { playlistsView, playlistView, shareView } from './js/playlists.js';
-import { adminView } from './js/admin.js';
+import { adminView, adminUsageView } from './js/admin.js';
 import { clubView } from './js/club.js';
 import { homeView } from './js/home.js';
 import { discordSettingsSheet } from './js/discord.js';
@@ -27,6 +27,7 @@ const ROUTES = [
   { re: /^\/playlist\/([^/]+)$/, keys: ['id'], view: playlistView, tab: 'playlists', title: 'プレイリスト' },
   { re: /^\/notes$/, view: notesView, tab: 'notes', title: 'メモ' },
   { re: /^\/admin$/, view: adminView, tab: '', title: '管理' },
+  { re: /^\/admin\/usage\/(\d+)$/, keys: ['id'], view: adminUsageView, tab: '', title: '利用状況' },
   { re: /^\/share\/([^/]+)$/, keys: ['token'], view: shareView, tab: '', title: '共有', public: true },
   { re: /^\/login$/, view: loginView, tab: '', title: 'ログイン', public: true },
   { re: /^\/register$/, view: registerView, tab: '', title: '新規登録', public: true },

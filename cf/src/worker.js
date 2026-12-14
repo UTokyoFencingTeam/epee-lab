@@ -119,7 +119,22 @@ async function currentUser(env, req) {
   if (!tok) throw new HttpError(401, 'ログインしてください');
   const u = await env.DB.prepare('SELECT id, username, display_name, role, session_epoch FROM users WHERE id=?').bind(tok.uid).first();
   if (!u || (u.session_epoch || 0) !== tok.epoch) throw new HttpError(401, 'ログインしてください');
+  await noteSeen(env, u.id);
   return u;
+}
+// at most one write a day + one every 10 minutes per member (no-op upserts write nothing)
+const seenCache = new Map();
+async function noteSeen(env, uid) {
+  const now = Date.now();
+  if (now - (seenCache.get(uid) || 0) < 600000) return;
+  seenCache.set(uid, now);
+  try {
+    await env.DB.batch([
+      env.DB.prepare("INSERT OR IGNORE INTO user_days(user_id, day) VALUES(?, date('now','+9 hours'))").bind(uid),
+      env.DB.prepare("INSERT INTO user_seen(user_id, last_seen) VALUES(?, datetime('now')) ON CONFLICT(user_id) DO UPDATE SET last_seen=excluded.last_seen "
+        + "WHERE last_seen IS NULL OR last_seen < datetime('now','-10 minutes')").bind(uid),
+    ]);
+  } catch { /* usage tracking never blocks a request */ }
 }
 function needAdmin(u) { if (u.role !== 'admin') throw new HttpError(403, '管理者のみ'); }
 async function readBody(req) {
@@ -618,6 +633,34 @@ route('DELETE', '/api/admin/invites/:code', async ({ env, u, p }) => {
   const r = await env.DB.prepare('UPDATE invites SET revoked=1 WHERE code=?').bind(decodeURIComponent(p.code)).run();
   if (r.meta.changes !== 1) throw new HttpError(404, '招待コードが見つかりません');
   return json({ ok: true });
+});
+// how members use the site: activity per member, and one member's recent viewing (private notes stay private: counts only)
+route('GET', '/api/admin/usage', async ({ env, u }) => {
+  needAdmin(u);
+  return json(await all(env.DB.prepare(`SELECT u.id, u.username, u.display_name, u.role, u.created_at, s.last_seen,
+      (SELECT COUNT(*) FROM user_days d WHERE d.user_id=u.id AND d.day >= date('now','+9 hours','-6 days')) days_7,
+      (SELECT COUNT(*) FROM user_days d WHERE d.user_id=u.id AND d.day >= date('now','+9 hours','-29 days')) days_30,
+      (SELECT COUNT(*) FROM history h WHERE h.user_id=u.id AND h.viewed_at >= datetime('now','-7 days')) views_7,
+      (SELECT COUNT(*) FROM history h WHERE h.user_id=u.id AND h.viewed_at >= datetime('now','-30 days')) views_30,
+      (SELECT COALESCE(SUM(h.t),0) FROM history h WHERE h.user_id=u.id AND h.viewed_at >= datetime('now','-30 days')) secs_30,
+      (SELECT COUNT(*) FROM history h WHERE h.user_id=u.id) views_all,
+      (SELECT COUNT(*) FROM notes n WHERE n.user_id=u.id) notes,
+      (SELECT COUNT(*) FROM notes n WHERE n.user_id=u.id AND n.created_at >= datetime('now','-30 days')) notes_30,
+      (SELECT COUNT(*) FROM favorites f WHERE f.user_id=u.id) favorites,
+      (SELECT COUNT(*) FROM playlists p WHERE p.user_id=u.id) playlists
+    FROM users u LEFT JOIN user_seen s ON s.user_id=u.id ORDER BY COALESCE(s.last_seen, '') DESC, u.id`)));
+});
+route('GET', '/api/admin/usage/:id', async ({ env, u, p }) => {
+  needAdmin(u);
+  const uid = int(p.id, 'id');
+  const who = await env.DB.prepare('SELECT id, username, display_name, role, created_at FROM users WHERE id=?').bind(uid).first();
+  if (!who) throw new HttpError(404, 'ユーザーが見つかりません');
+  const [hist, notes, days] = await env.DB.batch([
+    env.DB.prepare('SELECT video_id, t, viewed_at FROM history WHERE user_id=? ORDER BY viewed_at DESC LIMIT 200').bind(uid),
+    env.DB.prepare('SELECT id, video_id, t, video_title, shared, parent_id, created_at, CASE WHEN shared=1 THEN body END body FROM notes WHERE user_id=? ORDER BY id DESC LIMIT 100').bind(uid),
+    env.DB.prepare("SELECT day FROM user_days WHERE user_id=? AND day >= date('now','+9 hours','-29 days') ORDER BY day").bind(uid),
+  ]);
+  return json({ user: who, history: hist.results, notes: notes.results, days: days.results.map((r) => r.day) });
 });
 route('GET', '/api/admin/stats', async ({ env, u }) => {
   needAdmin(u);

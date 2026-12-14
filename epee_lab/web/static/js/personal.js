@@ -25,7 +25,8 @@ export async function historyView(root, p, q, ctx) {
     ${items.length ? html`<div class="cards">${items.map((h) => videoCard(h.video, {
       extra: html`<div class="hist"><a class="ts" href="#/video/${h.video.id}?t=${h.t ?? 0}">▶ ${fmtT(h.t)} から再開</a>
         <span class="muted small">${fmtDateTime(h.viewed_at)}</span></div>`,
-    }))}</div>` : emptyState('まだ視聴履歴はありません。')}</section>`);
+    }))}</div>` : emptyState('まだ視聴履歴はありません。')}
+    <p class="muted small">視聴履歴とメモの件数は、部の管理者も見られます（非公開のメモの中身は見られません）。</p></section>`);
 }
 
 export async function notesView(root, p, q, ctx) {

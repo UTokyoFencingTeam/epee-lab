@@ -1,21 +1,63 @@
 // #/admin dashboard
-import { html, setHTML, fmtDateTime, toast, errToast, formSheet, copyText, shareLink } from './util.js';
+import { html, setHTML, fmtDateTime, fmtT, toast, errToast, formSheet, copyText, shareLink } from './util.js';
 import { api, state, isAdmin, kindLabel, sourceLabel } from './api.js';
 import { errorHtml, loadingHtml, emptyState } from './components.js';
 
 const usd = (n) => (n == null || isNaN(Number(n)) ? '-' : '$' + Number(n).toFixed(2));
 const num = (n) => (n == null ? '-' : Number(n).toLocaleString());
 
+const hours = (s) => (!s ? '0分' : s < 3600 ? `${Math.round(s / 60)}分` : `${(s / 3600).toFixed(1)}時間`);
+function ago(ts) {
+  const t = new Date(ts.replace(' ', 'T') + 'Z').getTime();
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 60) return m <= 10 ? 'いま' : `${m}分前`;
+  if (m < 24 * 60) return `${Math.round(m / 60)}時間前`;
+  if (m < 14 * 24 * 60) return `${Math.round(m / 1440)}日前`;
+  return fmtDateTime(ts);
+}
+
+/** #/admin/usage/{id}: one member's recent viewing and notes. */
+export async function adminUsageView(root, { id }, q, ctx) {
+  if (!isAdmin()) { setHTML(root, errorHtml({ message: '管理者のみ利用できます。' })); return; }
+  setHTML(root, loadingHtml());
+  let r;
+  try { r = await api(`/api/admin/usage/${encodeURIComponent(id)}`); } catch (e) { if (ctx.alive) setHTML(root, errorHtml(e)); return; }
+  if (!ctx.alive) return;
+  const name = r.user.display_name || r.user.username;
+  const byDay = new Map();
+  for (const h of r.history) {
+    const day = fmtDateTime(h.viewed_at).split(' ')[0];
+    if (!byDay.has(day)) byDay.set(day, []);
+    byDay.get(day).push(h);
+  }
+  setHTML(root, html`<section class="admin">
+    <div class="page-head"><h1>${name} の利用状況</h1><a class="btn" href="#/admin">管理に戻る</a></div>
+    <p class="muted small">@${r.user.username} · 登録 ${fmtDateTime(r.user.created_at)} · 直近30日の利用 ${r.days.length}日</p>
+    <h2>視聴履歴 <span class="muted small">${r.history.length}件（最新200件まで）</span></h2>
+    ${r.history.length ? [...byDay].map(([day, hs]) => html`<h3 class="small">${day}</h3><ul class="users">${hs.map((h) => html`<li><span>
+        <a href="#/video/${h.video_id}?t=${h.t ?? 0}">${h.title || `#${h.video_id}`}</a>
+        <span class="muted small">${fmtDateTime(h.viewed_at).split(' ')[1] || ''} · ${fmtT(h.t || 0)} まで${h.duration_s ? ` / ${fmtT(h.duration_s)}` : ''}</span></span></li>`)}</ul>`)
+    : emptyState('視聴履歴はありません。')}
+    <h2>メモ <span class="muted small">${r.notes.length}件</span></h2>
+    ${r.notes.length ? html`<ul class="users">${r.notes.map((n) => html`<li><span>
+        <a href="#/video/${n.video_id}?t=${n.t ?? 0}">${n.video_title || `#${n.video_id}`}</a>
+        <span class="muted small">${fmtDateTime(n.created_at)} · ${n.parent_id ? '返信' : 'メモ'} · ${n.shared ? '共有' : '非公開'}</span>
+        ${n.shared && n.body ? html`<div class="small">${n.body}</div>` : ''}</span></li>`)}</ul>` : emptyState('メモはありません。')}
+  </section>`);
+}
+
 export async function adminView(root, p, q, ctx) {
   if (!isAdmin()) { setHTML(root, errorHtml({ message: '管理者のみ利用できます。' })); return; }
-  let d, users = [], invites = [], reports = [];
+  let d, users = [], invites = [], reports = [], usage = [];
   const load = async () => {
-    const [dash, us, inv, rep] = await Promise.all([
+    const [dash, us, inv, rep, use] = await Promise.all([
       api('/api/admin/dashboard'),
       api('/api/admin/users').catch(() => []),
       api('/api/admin/invites').catch(() => []),
       api('/api/admin/reports').catch(() => []),
+      api('/api/admin/usage').catch(() => []),
     ]);
+    usage = Array.isArray(use) ? use : [];
     d = dash;
     users = Array.isArray(us) ? us : (us?.users || []);
     invites = Array.isArray(inv) ? inv : [];
@@ -107,6 +149,16 @@ export async function adminView(root, p, q, ctx) {
         <tbody>${d.recent_runs.map((r) => html`<tr><td>${r.task}</td><td class="nowrap">${fmtDateTime(r.started_at)}</td><td class="nowrap">${fmtDateTime(r.finished_at)}</td>
           <td>${r.ok == null ? html`<span class="badge">実行中</span>` : r.ok ? html`<span class="badge ok">成功</span>` : html`<span class="badge dead">失敗</span>`}</td>
           <td class="small">${typeof r.summary === 'object' && r.summary ? JSON.stringify(r.summary) : r.summary || ''}</td></tr>`)}</tbody></table></div>` : emptyState('実行履歴はありません。')}
+
+      <h2>メンバーの利用状況</h2>
+      <p class="muted small">名前を押すと、その人の視聴履歴を見られます。非公開のメモは件数だけで、中身は表示しません。</p>
+      ${usage.length ? html`<ul class="users usage">${usage.map((m) => html`<li><span>
+          <a href="#/admin/usage/${m.id}"><strong>${m.display_name || m.username}</strong></a>
+          <span class="muted small">最終利用 ${m.last_seen ? ago(m.last_seen) : '記録なし'}</span>
+          <div class="small">7日：${m.days_7}日利用・${m.views_7}本 ／ 30日：${m.days_30}日利用・${m.views_30}本・約${hours(m.secs_30)}</div>
+          <div class="muted small">メモ ${m.notes}（30日で ${m.notes_30}）· お気に入り ${m.favorites} · プレイリスト ${m.playlists}</div></span>
+          <a class="btn tiny" href="#/admin/usage/${m.id}">履歴</a></li>`)}</ul>`
+    : emptyState('まだ記録がありません。')}
 
       <h2>「関係ない動画」の報告</h2>
       <p class="muted small">部員が報告した動画は、すぐに全員の一覧から消えます。間違いなら「戻す」を押してください。</p>

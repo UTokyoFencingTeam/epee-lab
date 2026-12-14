@@ -149,3 +149,14 @@ CREATE TABLE IF NOT EXISTS video_reports (
   created_at TEXT DEFAULT (datetime('now')),
   applied_at TEXT
 );
+
+-- usage seen by admins: the days each member opened the site (Japan date) and when they were last seen
+CREATE TABLE IF NOT EXISTS user_days (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,
+  PRIMARY KEY (user_id, day)
+);
+CREATE TABLE IF NOT EXISTS user_seen (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  last_seen TEXT
+);
