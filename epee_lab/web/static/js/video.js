@@ -11,7 +11,7 @@ import {
   attachPickers, fencerPicker, errorHtml, loadingHtml, outLink,
 } from './components.js';
 import { reasonLine } from './home.js';
-import { createPlayer, destroyPlayer, curTime } from './player.js';
+import { createPlayer, destroyPlayer, curTime, muteWanted } from './player.js';
 import { discordStatus, shareSheet, postToDiscord, discordCheck } from './discord.js';
 
 const HISTORY_EVERY_MS = 15000;
@@ -23,6 +23,7 @@ export async function videoView(root, { id }, query, ctx) {
       <div class="player-bar">
         <button type="button" class="btn small primary" data-act="note-here">⏱ ここにメモ</button>
         <button type="button" class="btn small" data-act="notes-jump">メモ一覧 <span id="note-count" class="muted"></span></button>
+        <button type="button" class="btn small" data-act="mute" id="mute-btn" aria-pressed="${muteWanted() ? 'true' : 'false'}">${muteWanted() ? '🔇 消音中' : '🔊 消音'}</button>
       </div></div>
     <div class="vbody">${loadingHtml()}</div></div>`);
   const pbox = root.querySelector('#pbox');
@@ -573,6 +574,7 @@ export async function videoView(root, { id }, query, ctx) {
         break;
       case 'note-t': noteT = curTime(); b.textContent = `位置 ${fmtT(noteT)}`; break;
       case 'note-here': noteHereForm(); break;
+      case 'mute': { const m = player.toggleMute(); b.textContent = m ? '🔇 消音中' : '🔊 消音'; b.setAttribute('aria-pressed', String(m)); break; }
       case 'notes-jump': root.querySelector('#notes-sec')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
       case 'note-reply': { const n = d.notes.find((x) => String(x.id) === bid); if (n) noteReplyForm(n); break; }
       case 'note-edit': { const n = d.notes.find((x) => String(x.id) === bid); if (n) noteEditForm(n); break; }

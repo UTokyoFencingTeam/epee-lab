@@ -17,6 +17,10 @@ function loadYT() {
   return apiPromise;
 }
 
+// "mute" stays on across videos and visits (watching in class, on the train, …)
+const MUTE_KEY = 'epee.mute';
+export const muteWanted = () => { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; } };
+
 class Player {
   constructor(el, ytId, start = 0, opts = {}) {
     this.ready = false;
@@ -38,6 +42,7 @@ class Player {
         events: {
           onReady: () => {
             this.ready = true;
+            if (muteWanted()) { try { this.yt.mute(); } catch { /* ignore */ } }
             if (this.pending != null) { this._seek(this.pending); this.pending = null; }
             opts.onReady?.();
           },
@@ -65,6 +70,13 @@ class Player {
       if (this.ready) return Math.floor(this.yt.getCurrentTime() || 0);
     } catch { /* ignore */ }
     return this.pending ?? this.startT;
+  }
+  /** Toggle sound; returns the new muted state (also when the user changed it in YouTube's own controls). */
+  toggleMute() {
+    let muted = !muteWanted();
+    try { if (this.ready) { muted = !this.yt.isMuted(); if (muted) this.yt.mute(); else this.yt.unMute(); } } catch { /* ignore */ }
+    try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* ignore */ }
+    return muted;
   }
   playing() {
     try { return this.ready && this.yt.getPlayerState() === 1; } catch { return false; }
