@@ -197,7 +197,7 @@ export async function shareView(root, { token }, q, ctx) {
   const pbox = root.querySelector('#pbox');
   const play = (it) => {
     if (!it?.video?.platform_id) return;
-    createPlayer(pbox, it.video.platform_id, it.t || 0);
+    createPlayer(pbox, it.video.platform === 'drive' ? it.video : it.video.platform_id, it.t || 0);
     root.querySelectorAll('.pl-item').forEach((li) => li.classList.toggle('current', li.contains(root.querySelector(`[data-id="${it.id}"]`))));
   };
   ctx.onCleanup(destroyPlayer);

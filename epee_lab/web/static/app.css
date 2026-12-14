@@ -438,3 +438,6 @@ a.badge { text-decoration: none; }
 .rec-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
 .reason { color: var(--muted); }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.club .card.drive-box { display: block; padding: 12px 14px; margin: 10px 0 14px; }
+.drive-box p { margin: 6px 0 10px; }
+.drive-box .adm { display: flex; gap: 8px; flex-wrap: wrap; }

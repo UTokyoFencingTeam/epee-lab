@@ -5,6 +5,7 @@ import {
 } from './api.js';
 
 export function thumbUrl(v) {
+  if (v?.platform === 'drive' && v.platform_id) return `https://drive.google.com/thumbnail?id=${encodeURIComponent(v.platform_id)}&sz=w320`;
   if (!v?.platform_id || (v.platform && v.platform !== 'youtube')) return '';
   return `https://i.ytimg.com/vi/${encodeURIComponent(v.platform_id)}/mqdefault.jpg`;
 }

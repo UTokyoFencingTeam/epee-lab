@@ -31,7 +31,7 @@ function clubCard(v) {
       </div>
       ${v.can_edit ? html`<div class="adm">
         <button type="button" class="btn tiny" data-act="edit" data-id="${v.id}">編集</button>
-        <button type="button" class="btn tiny danger" data-act="del" data-id="${v.id}">削除</button></div>` : ''}
+        ${v.can_delete ? html`<button type="button" class="btn tiny danger" data-act="del" data-id="${v.id}">${v.platform === 'drive' ? '一覧から外す' : '削除'}</button>` : ''}</div>` : ''}
     </div>
   </article>`;
 }
@@ -74,14 +74,20 @@ function videoForm(v, onDone) {
 
 export async function clubView(root, p, q, ctx) {
   let items = [];
+  let folder = null;
   const render = () => setHTML(root, html`<section class="club">
     <div class="page-head"><h1>部内動画 <span class="muted small">${items.length}</span></h1>
       <button type="button" class="btn primary" data-act="add">＋ 動画を追加</button></div>
     <p class="muted small">練習や部内戦の動画を共有して、時間つきのメモでアドバイスし合えます。部員だけが見られます。</p>
+    ${folder ? html`<div class="card drive-box"><strong>📁 ドライブのフォルダに入れるだけで追加できます</strong>
+      <p class="small">スマホで撮った動画を、写真アプリの「共有」→「ドライブ」で「エペ動画」フォルダに保存すると、数分でここに並びます（フォルダに入れられるのは追加してもらった部員だけです）。</p>
+      <div class="adm"><a class="btn small" href="${folder}" target="_blank" rel="noopener noreferrer">フォルダを開く</a>
+        <button type="button" class="btn small" data-act="sync">今すぐ読み込む</button></div></div>` : ''}
     ${items.length ? html`<div class="cards">${items.map(clubCard)}</div>`
     : emptyState('まだ動画がありません。「＋ 動画を追加」から YouTube（限定公開）の URL を登録してください。')}</section>`);
 
   setHTML(root, loadingHtml());
+  api('/api/club/drive').then((r) => { folder = r?.folder || null; if (ctx.alive && folder) render(); }).catch(() => {});
   try { items = await api('/api/club/videos'); }
   catch (e) { if (ctx.alive) setHTML(root, errorHtml(e)); return; }
   if (!ctx.alive) return;
@@ -94,11 +100,18 @@ export async function clubView(root, p, q, ctx) {
     const b = e.target.closest('[data-act]');
     if (!b || !root.contains(b)) return;
     const v = items.find((x) => String(x.id) === b.dataset.id);
-    if (b.dataset.act === 'add') {
+    if (b.dataset.act === 'sync') {
+      try { items = await api('/api/club/videos?sync=1'); if (ctx.alive) render(); toast('読み込みました'); } catch (err) { errToast(err); }
+    } else if (b.dataset.act === 'add') {
       videoForm(null, (r) => { if (r?.id != null) location.hash = `#/video/${r.id}`; else reload(); });
     } else if (b.dataset.act === 'edit' && v) {
       videoForm(v, reload);
     } else if (b.dataset.act === 'del' && v) {
+      if (v.platform === 'drive') {
+        if (!window.confirm(`「${v.title}」を部内動画の一覧から外しますか？\n（ドライブのファイルは消えません。消すときはドライブで削除してください）`)) return;
+        try { await api(`/api/club/videos/${v.id}`, { method: 'DELETE' }); toast('一覧から外しました'); reload(); } catch (err) { errToast(err); }
+        return;
+      }
       const warn = v.n_notes ? `\nみんなのメモ ${v.n_notes} 件も一緒に消えます。` : '';
       if (!window.confirm(`「${v.title}」を部内動画から削除しますか？${warn}\n（YouTube 上の動画は消えません。元に戻せません）`)) return;
       try {

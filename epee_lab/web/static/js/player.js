@@ -87,11 +87,67 @@ class Player {
   }
 }
 
+/** A video file (club videos from Google Drive) in a plain <video>: same interface as the YouTube player. */
+class FilePlayer {
+  constructor(el, src, start = 0, opts = {}) {
+    this.startT = Math.max(0, Math.floor(start) || 0);
+    this.ready = false;
+    this.el = el;
+    el.textContent = '';
+    const v = document.createElement('video');
+    v.controls = true;
+    v.playsInline = true;
+    v.preload = 'metadata';
+    v.muted = muteWanted();
+    v.style.cssText = 'width:100%;height:100%;background:#000';
+    v.addEventListener('loadedmetadata', () => {
+      this.ready = true;
+      if (this.startT) v.currentTime = this.startT;
+      opts.onReady?.();
+    }, { once: true });
+    v.addEventListener('volumechange', () => { try { localStorage.setItem(MUTE_KEY, v.muted ? '1' : '0'); } catch { /* ignore */ } });
+    // phones can't decode every camera format (e.g. HEVC on some Android): fall back to Drive's own player
+    v.addEventListener('error', () => {
+      if (!opts.fallback) return;
+      el.textContent = '';
+      const f = document.createElement('iframe');
+      f.src = opts.fallback;
+      f.allow = 'autoplay; fullscreen';
+      f.style.cssText = 'width:100%;height:100%;border:0';
+      el.appendChild(f);
+      this.v = null;
+    });
+    v.src = src;
+    el.appendChild(v);
+    this.v = v;
+  }
+  seek(t) {
+    t = Math.max(0, Math.floor(Number(t) || 0));
+    if (!this.v) return;
+    if (this.ready) { this.v.currentTime = t; this.v.play().catch(() => {}); } else this.startT = t;
+  }
+  time() { return this.v && this.ready ? Math.floor(this.v.currentTime || 0) : this.startT; }
+  playing() { return !!this.v && !this.v.paused && !this.v.ended; }
+  toggleMute() {
+    const muted = this.v ? !this.v.muted : !muteWanted();
+    if (this.v) this.v.muted = muted;
+    try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* ignore */ }
+    return muted;
+  }
+  destroy() {
+    if (this.v) { this.v.pause(); this.v.removeAttribute('src'); this.v.load(); }
+    this.v = null;
+  }
+}
+
 let current = null;
 
+/** ytId: YouTube id, or for a Drive video the item itself ({ stream, platform_id }). */
 export function createPlayer(el, ytId, start, opts) {
   destroyPlayer();
-  current = new Player(el, ytId, start, opts);
+  current = (typeof ytId === 'object' && ytId?.stream)
+    ? new FilePlayer(el, ytId.stream, start, { ...opts, fallback: `https://drive.google.com/file/d/${encodeURIComponent(ytId.platform_id)}/preview` })
+    : new Player(el, ytId, start, opts);
   return current;
 }
 export function destroyPlayer() {

@@ -160,3 +160,9 @@ CREATE TABLE IF NOT EXISTS user_seen (
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   last_seen TEXT
 );
+
+-- small key/value state (e.g. when the Drive folder was last read)
+CREATE TABLE IF NOT EXISTS app_state (
+  k TEXT PRIMARY KEY,
+  v TEXT
+);

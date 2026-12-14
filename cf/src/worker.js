@@ -531,22 +531,91 @@ route('GET', '/api/share/:token', async ({ env, p }) => {
   return json({ playlist: pp, items });
 }, { auth: false });
 
+// club videos from a Google Drive folder: members drop phone videos into it, the site lists them (platform 'drive').
+// The folder is link-shared (view only); the API key is restricted to the Drive API and to this site's address.
+const DRIVE_REFERER = 'https://epee-lab.utokyofencing.workers.dev/';
+const DRIVE_FIELDS = 'nextPageToken,files(id,name,mimeType,createdTime,size,videoMediaMetadata(durationMillis))';
+async function driveList(env, folder) {
+  const out = [];
+  let page = '';
+  do {
+    const q = encodeURIComponent(`'${folder}' in parents and trashed=false`);
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=${encodeURIComponent(DRIVE_FIELDS)}` +
+      `&key=${env.DRIVE_API_KEY}${page ? '&pageToken=' + encodeURIComponent(page) : ''}`, { headers: { referer: DRIVE_REFERER } });
+    if (!r.ok) throw new Error(`Drive ${r.status}`);
+    const j = await r.json();
+    out.push(...(j.files || []));
+    page = j.nextPageToken;
+  } while (page);
+  return out;
+}
+const jst = (iso) => new Date(new Date(iso).getTime() + 9 * 3600e3).toISOString();   // "2026-12-14T18:05:..."
+function driveTitle(name, created, folder) {
+  const base = name.replace(/\.[A-Za-z0-9]{2,4}$/, '');
+  // camera names (IMG_1234, VID_2026…, 2026-12-14 18.05.31) say nothing: use the date the video was added
+  const plain = /^(IMG|VID|MOV|PXL|DSC|GOPR|GX|DJI|RPReplay|Screen ?Recording|画面収録)[_ -]?[\d_ -]*$|^[\d_. :-]+$/i.test(base);
+  const t = jst(created);
+  const when = `${Number(t.slice(5, 7))}/${Number(t.slice(8, 10))} ${t.slice(11, 16)}`;
+  return ((folder ? folder + ' ' : '') + (plain ? `部内動画 ${when}` : base)).slice(0, 200);
+}
+async function syncDrive(env, force = false) {
+  if (!env.DRIVE_API_KEY || !env.DRIVE_FOLDER_ID) return;
+  const last = Number(await env.DB.prepare("SELECT v FROM app_state WHERE k='drive_sync'").first('v')) || 0;
+  if (!force && Date.now() - last < 120000) return;
+  await env.DB.prepare("INSERT INTO app_state(k,v) VALUES('drive_sync',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(String(Date.now())).run();
+  const top = await driveList(env, env.DRIVE_FOLDER_ID);
+  const files = top.map((f) => ({ ...f, folder: '' }));
+  for (const d of top.filter((f) => f.mimeType === 'application/vnd.google-apps.folder').slice(0, 30)) {   // one level of sub-folders (e.g. per day)
+    for (const f of await driveList(env, d.id)) files.push({ ...f, folder: d.name });
+  }
+  const vids = files.filter((f) => (f.mimeType || '').startsWith('video/'));
+  const have = new Map((await all(env.DB.prepare("SELECT id, platform_id, status, duration_s FROM club_videos WHERE platform='drive'"))).map((r) => [r.platform_id, r]));
+  const stmts = [];
+  const seen = new Set();
+  for (const f of vids) {
+    seen.add(f.id);
+    const dur = f.videoMediaMetadata?.durationMillis ? Math.round(Number(f.videoMediaMetadata.durationMillis) / 1000) : null;
+    const h = have.get(f.id);
+    if (!h) {
+      stmts.push(env.DB.prepare("INSERT INTO club_videos(platform,platform_id,url,title,channel_title,duration_s,played_on) VALUES('drive',?,?,?,?,?,?)")
+        .bind(f.id, `https://drive.google.com/file/d/${f.id}/view`, driveTitle(f.name || '', f.createdTime, f.folder), 'Google ドライブ', dur, jst(f.createdTime).slice(0, 10)));
+    } else if (h.status === 'gone' || (dur && !h.duration_s)) {
+      stmts.push(env.DB.prepare("UPDATE club_videos SET status=CASE WHEN status='gone' THEN 'ok' ELSE status END, duration_s=COALESCE(duration_s, ?) WHERE id=?").bind(dur, h.id));
+    }
+  }
+  for (const [pid, h] of have) if (!seen.has(pid) && h.status === 'ok') stmts.push(env.DB.prepare("UPDATE club_videos SET status='gone' WHERE id=?").bind(h.id));
+  if (stmts.length) await env.DB.batch(stmts);
+}
+
 // club videos (部内動画): YouTube links registered by members
 const CLUB_COLS = "v.*, 'club' kind, COALESCE(a.display_name, a.username) added_by_name, " +
   '(SELECT COUNT(*) FROM notes n WHERE n.video_id=v.id AND n.shared=1) n_notes, (SELECT MAX(n.created_at) FROM notes n WHERE n.video_id=v.id AND n.shared=1) last_note_at';
 async function clubRows(env, u, where = '', args = []) {
-  const out = await all(env.DB.prepare(`SELECT ${CLUB_COLS} FROM club_videos v LEFT JOIN users a ON a.id=v.added_by WHERE 1=1 ${where} ` +
+  const out = await all(env.DB.prepare(`SELECT ${CLUB_COLS} FROM club_videos v LEFT JOIN users a ON a.id=v.added_by WHERE v.status NOT IN ('gone','hidden') ${where} ` +
     'ORDER BY COALESCE(v.played_on, substr(v.added_at,1,10)) DESC, v.id DESC LIMIT 500').bind(...args));
-  for (const r of out) r.can_edit = u.role === 'admin' || r.added_by === u.id;
+  for (const r of out) {
+    const drive = r.platform === 'drive';
+    r.can_edit = u.role === 'admin' || r.added_by === u.id || drive;   // anyone may name / annotate a video from the folder
+    r.can_delete = u.role === 'admin' || (!drive && r.added_by === u.id);
+    if (drive) {
+      r.added_by_name = 'ドライブ';
+      r.stream = env.DRIVE_API_KEY ? `https://www.googleapis.com/drive/v3/files/${r.platform_id}?alt=media&key=${env.DRIVE_API_KEY}` : null;
+    }
+  }
   return out;
 }
-async function clubOwn(env, id, u) {
+async function clubOwn(env, id, u, del = false) {
   const v = await env.DB.prepare('SELECT * FROM club_videos WHERE id=?').bind(id).first();
   if (!v) throw new HttpError(404, '部内動画が見つかりません');
-  if (u.role !== 'admin' && v.added_by !== u.id) throw new HttpError(403, '追加した本人か管理者だけが変更できます');
+  if (u.role !== 'admin' && v.added_by !== u.id && (del || v.platform !== 'drive')) throw new HttpError(403, '追加した本人か管理者だけが変更できます');
   return v;
 }
-route('GET', '/api/club/videos', async ({ env, u }) => json(await clubRows(env, u)));
+route('GET', '/api/club/videos', async ({ env, u, url }) => {
+  try { await syncDrive(env, url.searchParams.get('sync') === '1'); } catch (e) { console.error('drive sync', e); }
+  const rows = await clubRows(env, u);
+  return json(rows);
+});
+route('GET', '/api/club/drive', async ({ env }) => json({ folder: env.DRIVE_FOLDER_ID ? `https://drive.google.com/drive/folders/${env.DRIVE_FOLDER_ID}` : null }));
 route('GET', '/api/club/videos/:id', async ({ env, u, p }) => {
   const r = (await clubRows(env, u, 'AND v.id=?', [int(p.id, 'id')]))[0];
   if (!r) throw new HttpError(404, '部内動画が見つかりません');
@@ -582,7 +651,11 @@ route('PATCH', '/api/club/videos/:id', async ({ env, u, p, body }) => {
 });
 route('DELETE', '/api/club/videos/:id', async ({ env, u, p }) => {
   const id = int(p.id, 'id');
-  await clubOwn(env, id, u);
+  const v = await clubOwn(env, id, u, true);
+  if (v.platform === 'drive') {   // the file stays in the folder: hide it here so the next sync does not bring it back
+    await env.DB.prepare("UPDATE club_videos SET status='hidden' WHERE id=?").bind(id).run();
+    return json({ ok: true });
+  }
   await env.DB.batch(['notes', 'favorites', 'history', 'playlist_items', 'rec_feedback'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE video_id=?`).bind(id))
     .concat([env.DB.prepare('DELETE FROM club_videos WHERE id=?').bind(id)]));
   return json({ ok: true });

@@ -36,7 +36,7 @@ export async function videoView(root, { id }, query, ctx) {
   if (!ctx.alive) return;
   document.title = `${d.video.title} - Épée Lab`;
 
-  const player = createPlayer(pbox, d.video.platform_id, start);
+  const player = createPlayer(pbox, d.video.platform === 'drive' ? d.video : d.video.platform_id, start);
   const vid = d.video.id;
   const postHistory = (t) => api('/api/history', { method: 'POST', body: { video_id: vid, t } }).catch(() => {});
   postHistory(start);
@@ -88,7 +88,7 @@ export async function videoView(root, { id }, query, ctx) {
           ${favBtn(v)}
           <button type="button" class="btn" data-act="share">共有</button>
           <button type="button" class="btn" data-act="addpl">＋ プレイリスト</button>
-          <a class="btn" href="${safeUrl(v.url)}" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+          <a class="btn" href="${safeUrl(v.url)}" target="_blank" rel="noopener noreferrer">${v.platform === 'drive' ? 'ドライブ ↗' : 'YouTube ↗'}</a>
           ${club ? html`<a class="btn" href="#/club">部内動画一覧</a>` : ''}
         </div>
         ${club ? '' : html`<p class="report-line"><button type="button" class="btn tiny" data-act="report">フェンシングと関係ない動画を報告</button></p>`}
