@@ -74,7 +74,7 @@ export function boutLine(b, { linkFencers = true } = {}) {
     ${fencerHtml(b.fencer_a, b.fencer_a_raw, { link: linkFencers })}
     ${scoreHtml(b)}
     ${fencerHtml(b.fencer_b, b.fencer_b_raw, { link: linkFencers })}
-    <a class="ts" href="#/video/${b.video_id}?t=${b.t_start ?? 0}" aria-label="${fmtT(b.t_start)} から再生">▶ ${fmtT(b.t_start)}</a>
+    ${b.t_start ? html`<a class="ts" href="#/video/${b.video_id}?t=${b.t_start}" aria-label="${fmtT(b.t_start)} から再生">▶ ${fmtT(b.t_start)}</a>` : ''}
   </div>`;
 }
 

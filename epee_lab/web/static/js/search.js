@@ -1,5 +1,5 @@
 // #/search
-import { html, setHTML, qs, errToast, toast, formSheet } from './util.js';
+import { html, setHTML, qs, errToast, toast, formSheet, openSheet } from './util.js';
 import {
   api, state, entries, traitLabel, kindLabel, levelLabel, ageLabel, countryLabel, topicLabel, actionLabel, sourceLabel, traitValueLabel,
 } from './api.js';
@@ -113,8 +113,7 @@ export async function searchView(root, params, query, ctx) {
         ${f.sort === 'random' ? html`<button type="button" class="btn small" data-act="reshuffle" aria-label="ランダムの順番を混ぜ直す">🎲 混ぜ直す</button>` : ''}
         ${nActive || f.q ? html`<button type="button" class="btn small" data-act="save-search">☆ 条件を保存</button>` : ''}
         <span class="spacer"></span>
-        <a class="btn small" href="/api/export?format=csv${aq ? '&' + aq : ''}" download>CSV</a>
-        <a class="btn small" href="/api/export?format=xlsx${aq ? '&' + aq : ''}" download>Excel</a>
+        <button type="button" class="btn small ghost" data-act="export" aria-label="この結果を書き出す">書き出し</button>
       </div>
       <div class="saved-chips" id="saved-chips"></div>
       <div class="active-filters">${activeChips(f)}</div>
@@ -207,6 +206,11 @@ export async function searchView(root, params, query, ctx) {
       go(nf);
     } else if (act === 'more') {
       loadPage();
+    } else if (act === 'export') {
+      const q = aq ? '&' + aq : '';
+      openSheet({ title: '検索結果を書き出す', body: html`<p class="hint">今の条件で見つかった動画の一覧をダウンロードします。</p>
+        <a class="btn block primary" href="/api/export?format=xlsx${q}" download data-sheet-close>Excel（.xlsx）</a>
+        <a class="btn block" href="/api/export?format=csv${q}" download data-sheet-close>CSV</a>` });
     } else if (act === 'reshuffle') {
       go({ ...f, seed: newSeed() });
     } else if (act === 'save-search') {
