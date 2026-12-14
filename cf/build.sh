@@ -7,6 +7,8 @@ cd "$(dirname "$0")/.."
 mkdir -p cf/public
 rsync -a --delete epee_lab/web/static/ cf/public/static/
 cp cf/web/local.js cf/public/static/js/local.js
+# a new value on every build: open apps compare it and reload after a deploy
+(git rev-parse --short HEAD 2>/dev/null || date +%s) > cf/public/static/version.txt
 python3 - <<'PY'
 import pathlib
 s = pathlib.Path("epee_lab/web/static/index.html").read_text()

@@ -314,3 +314,16 @@ async function boot() {
 }
 
 boot();
+
+// The app stays open for days on phones (home-screen app): when a new version is deployed, reload once on return
+// so the screens never run old code against the new server (e.g. Drive videos opened by the old YouTube-only player).
+{
+  const probe = () => fetch('/static/version.txt', { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : null)).catch(() => null);
+  let tag = null;
+  probe().then((t) => { tag = t; });
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !tag) return;
+    const now = await probe();
+    if (now && now !== tag && !document.querySelector('.sheet, dialog[open]')) location.reload();
+  });
+}
