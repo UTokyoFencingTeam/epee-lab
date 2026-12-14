@@ -228,7 +228,7 @@ function profileSheet() {
     title: '表示名を変更',
     fields: html`<div class="field"><label for="pf-d">表示名</label>
         <input id="pf-d" name="display_name" value="${state.me?.display_name || state.me?.username || ''}" maxlength="40" autocomplete="nickname" required>
-        <p class="hint">メモや部内動画の「追加した人」に表示されます。ユーザー名（@${state.me?.username || ''}）は変わりません。</p></div>`,
+        <p class="hint">メモや部内動画の「追加した人」、Discord に投稿したときの名前に使われます。ユーザー名（@${state.me?.username || ''}）は変わりません。</p></div>`,
     async onSubmit(fd) {
       const display_name = String(fd.get('display_name') || '').trim();
       if (!display_name) throw new Error('表示名を入力してください');
