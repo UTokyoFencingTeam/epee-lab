@@ -1,11 +1,11 @@
-# Daily run (04:40 JST): collect new videos → official results → AI analysis (free tier) →
+# Daily run (17:10 JST, just after the Gemini/YouTube free quotas reset at midnight Pacific, when Gemini is least busy): collect new videos → official results → AI analysis (free tier) →
 # build the catalog → deploy the site to Cloudflare → save the batch DB (GitHub release "db").
 # Weekly (Sunday) the member database (D1) is exported, encrypted and kept as a release asset too.
 # Failures e-mail the account that owns this workflow. Manual run: Actions → daily → Run workflow.
 name: daily
 on:
   schedule:
-    - cron: "40 19 * * *"        # 04:40 JST
+    - cron: "10 8 * * *"         # 17:10 JST
   workflow_dispatch:
     inputs:
       analysis_minutes:
@@ -120,7 +120,7 @@ jobs:
       - name: Weekly backup of member data (D1, encrypted)
         if: github.event.schedule && always()
         run: |
-          [ "$(date -u +%u)" = "6" ] || exit 0          # Saturday 19:40 UTC = Sunday 04:40 JST
+          [ "$(date -u +%u)" = "7" ] || exit 0          # Sunday 08:10 UTC = Sunday 17:10 JST
           cd cf
           npx wrangler d1 export epee-lab --remote --output /tmp/d1.sql
           d=$(date -u +%Y%m%d)

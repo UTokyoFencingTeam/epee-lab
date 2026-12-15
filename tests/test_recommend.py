@@ -309,3 +309,24 @@ def test_event_of():
     assert event_of("anything", 1) == "ME"
     assert event_of("Foil vs Epee vs Sabre explained") is None
     assert event_of("2024年 世锦赛 女花 决赛") == "WF"
+
+
+def test_gemini_busy_model_moves_to_next(monkeypatch):
+    from epee_lab import jobs
+    from epee_lab.analyze import gemini as G
+    tried = []
+
+    def fake(model, *a, **k):
+        tried.append(model)
+        if model == "a":
+            raise G._Overloaded("a busy")
+        return {"ok": model}
+
+    monkeypatch.setattr(G, "_call_model", fake)
+    monkeypatch.setattr(G, "_blocked_until", lambda m: 0.0)
+    assert G._call("u", "p", {}, None, None, "low", 1, pool=["a", "b"]) == {"ok": "b"}
+    assert tried == ["a", "b"]
+    monkeypatch.setattr(G, "_call_model", lambda m, *a, **k: (_ for _ in ()).throw(G._Overloaded(m)))
+    import pytest
+    with pytest.raises(jobs.Retry, match="overloaded"):
+        G._call("u", "p", {}, None, None, "low", 1, pool=["a", "b"])

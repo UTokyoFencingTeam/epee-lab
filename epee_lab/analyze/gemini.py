@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import logging
 import time
 
 from .. import config, costs, db, jobs, vocab
@@ -131,6 +132,7 @@ class VideoInaccessible(Exception):
     """Gemini cannot read this YouTube video (age/region/owner restriction). Permanent: do not retry."""
 
 
+log = logging.getLogger(__name__)
 _last_call = [0.0]
 _last_seconds = [0.0]
 _last_model = [""]
@@ -166,7 +168,17 @@ def _call(url: str, prompt: str, schema: dict, start: int | None, end: int | Non
             db.set_setting(f"quota_block:{model}", str(time.time() + e.delay))
             last_exc = e
             continue
+        except _Overloaded as e:
+            # busy model: try the next one rather than spending this model's daily requests on retries
+            last_exc = e
+            continue
+    if isinstance(last_exc, _Overloaded):
+        raise jobs.Retry(f"gemini overloaded: {last_exc}", 1800)
     raise jobs.Retry(f"daily quota reached: {last_exc}", 1800)
+
+
+class _Overloaded(Exception):
+    """503: the model is busy right now (not a quota problem)."""
 
 
 class _DailyQuota(Exception):
@@ -208,8 +220,16 @@ def _call_model(model: str, url: str, prompt: str, schema: dict, start: int | No
             if ("PERMISSION_DENIED" in msg and any(k in low for k in ("video", "file", "url", "access"))) \
                     or ("400" in msg and "video" in low and "INVALID_ARGUMENT" in msg):
                 raise VideoInaccessible(msg[:200])
-            if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "503" in msg:
-                if "per day" in msg.lower() or "PerDay" in msg:
+            # every request counts against the free tier's small per-model daily request quota,
+            # failed ones included: do not hammer a busy model
+            if ("503" in msg or "UNAVAILABLE" in msg) and not is_quota:
+                if attempt == 0:
+                    time.sleep(30)
+                    continue
+                raise _Overloaded(f"{model}: {msg[:100]}")
+            if is_quota:
+                if "per day" in low or "PerDay" in msg:
+                    log.warning("gemini %s daily quota: %s", model, msg[:400])
                     raise _DailyQuota(f"{model} daily quota", _retry_delay(msg))
                 if attempt == 2:
                     raise jobs.Retry(f"gemini rate limited: {msg[:120]}", 1800)
