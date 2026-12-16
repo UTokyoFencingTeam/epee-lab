@@ -426,6 +426,21 @@ a.badge { text-decoration: none; }
 .slow-tools .btn[data-act="loop5"] { flex: 2.2; overflow: hidden; text-overflow: ellipsis; }
 .ts-col { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .slow-ts { font-size: .78rem; }
+/* phone turned sideways on a video: the player fills the screen; one small button sits in the black margin */
+.slow-fab { display: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  body:has(.video-page) { overflow: hidden; }
+  .video-page .player-sticky { position: fixed; inset: 0; z-index: 200; margin: 0; border-radius: 0;
+    display: flex; align-items: center; justify-content: center; background: #000; }
+  .video-page .player-box { width: auto; height: 100dvh; max-height: none; max-width: calc(100vw - 2 * env(safe-area-inset-right) - 8px); margin: 0; }
+  .video-page .player-bar, .video-page .slow-panel { display: none; }
+  .slow-fab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    position: absolute; right: max(6px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); z-index: 2;
+    width: 54px; height: 54px; border: 0; border-radius: 50%; font: inherit; font-size: 1.05rem; line-height: 1;
+    background: rgba(255,255,255,.16); color: rgba(255,255,255,.85); -webkit-tap-highlight-color: transparent; }
+  .slow-fab small { font-size: .58rem; line-height: 1.15; }
+  .slow-fab.on { background: rgba(255,255,255,.85); color: #000; }
+}
 .note-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: .88rem; }
 .note-vis { margin-top: 4px; }
 .note.private .note-body { color: var(--muted); }

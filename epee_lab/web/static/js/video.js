@@ -26,6 +26,7 @@ export async function videoView(root, { id }, query, ctx) {
         <button type="button" class="btn small" data-act="mute" id="mute-btn" aria-pressed="${muteWanted() ? 'true' : 'false'}" aria-label="${muteWanted() ? '消音中' : '音あり'}">${muteWanted() ? '🔇' : '🔊'}</button>
         <button type="button" class="btn small" data-act="slow" id="slow-btn" aria-expanded="false" aria-controls="slow-panel">🐢 スロー</button>
       </div>
+      <button type="button" class="slow-fab" data-act="slow-fab" id="slow-fab" aria-label="直前5秒をスローでくり返す">↺<small>5秒<br>スロー</small></button>
       <div class="slow-panel" id="slow-panel" hidden>
         <div class="seg slow-rates" role="group" aria-label="再生の速さ">
           <button type="button" data-act="rate" data-r="0.25">0.25倍</button>
@@ -74,13 +75,19 @@ export async function videoView(root, { id }, query, ctx) {
   const openSlow = (open) => {
     slowPanel.hidden = !open; slowBtn.setAttribute('aria-expanded', String(open)); slowBtn.classList.toggle('on', open);
   };
-  const stopLoop = () => { loop = null; loopBtn.textContent = LOOP_LABEL; loopBtn.classList.add('primary'); };
+  const fab = root.querySelector('#slow-fab');
+  const FAB_IDLE = fab.innerHTML;
+  const stopLoop = () => {
+    loop = null; loopBtn.textContent = LOOP_LABEL; loopBtn.classList.add('primary');
+    fab.innerHTML = FAB_IDLE; fab.classList.remove('on'); fab.setAttribute('aria-label', '直前5秒をスローでくり返す');
+  };
   const startLoop = (a, b) => {
     if (!player.canSlow) { toast('この動画はスロー再生に対応していません'); return; }
     loop = { a: Math.max(0, a), b };
     loopBtn.textContent = '■ くり返しを止める';
     loopBtn.title = `${fmtT(Math.floor(loop.a))}〜${fmtT(Math.ceil(b))} を0.25倍でくり返し中`;
     loopBtn.classList.remove('primary');
+    fab.innerHTML = '■<small>止める</small>'; fab.classList.add('on'); fab.setAttribute('aria-label', 'くり返しを止める');
     openSlow(true);
     setRate(0.25);
     player.seekF(loop.a, true);
@@ -92,10 +99,22 @@ export async function videoView(root, { id }, query, ctx) {
     else if (t >= loop.b) player.seekF(loop.a, true);
   }, 120);
   ctx.onCleanup(() => clearInterval(loopIv));
+  // keyboard (PC): S = repeat the last 5 s slowly / stop, , and . = 0.1 s steps
+  const onKey = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    const k = e.key.toLowerCase();
+    if (k === 's') slowAct.loop5();
+    else if (k === ',' || k === '.') slowAct.step({ dataset: { d: k === ',' ? '-0.1' : '0.1' } });
+    else return;
+    e.preventDefault();
+  };
+  document.addEventListener('keydown', onKey);
+  ctx.onCleanup(() => document.removeEventListener('keydown', onKey));
   const slowAct = {
     slow: () => openSlow(slowPanel.hidden),
     rate: (b) => { if (!player.canSlow) { toast('この動画はスロー再生に対応していません'); return; } setRate(Number(b.dataset.r)); },
     loop5: () => { if (loop) { stopLoop(); setRate(1); return; } const t = player.timeF(); startLoop(t - 5, Math.max(t, 1)); },
+    'slow-fab': () => slowAct.loop5(),
     step: (b) => {
       if (!player.canSlow) return;
       stopLoop(); player.pause();
