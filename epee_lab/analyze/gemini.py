@@ -222,8 +222,10 @@ def _call_model(model: str, url: str, prompt: str, schema: dict, start: int | No
                 raise _DailyQuota(f"{model} unavailable", 24 * 3600)
             if not is_quota and any(k in low for k in ("api key", "api_key", "billing", "consumer", "project", "service_disabled")):
                 raise jobs.Hold(f"Gemini API key/project problem: {msg[:160]}")
-            if ("PERMISSION_DENIED" in msg and any(k in low for k in ("video", "file", "url", "access"))) \
-                    or ("400" in msg and "video" in low and "INVALID_ARGUMENT" in msg):
+            # key/project 403s were caught just above (they name the key or project); any other 403 is this one
+            # video being private/restricted. Retrying such videos every run cost several of the 20 free
+            # requests a model gets per day.
+            if "PERMISSION_DENIED" in msg or ("400" in msg and "video" in low and "INVALID_ARGUMENT" in msg):
                 raise VideoInaccessible(msg[:200])
             if "timed out" in low or "timeout" in low:
                 raise _Overloaded(f"{model}: no answer in {REQUEST_TIMEOUT_MS // 60000} min")
