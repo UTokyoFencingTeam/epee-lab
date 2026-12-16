@@ -125,7 +125,12 @@ def _client():
     from google import genai
     if not config.GEMINI_API_KEY:
         raise jobs.Hold("GEMINI_API_KEY が未設定です（.env）")
-    return genai.Client(api_key=config.GEMINI_API_KEY)
+    from google.genai import types
+    # Gemini sometimes never answers: without a limit one request hung the whole daily run for 5 h
+    return genai.Client(api_key=config.GEMINI_API_KEY, http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS))
+
+
+REQUEST_TIMEOUT_MS = 10 * 60 * 1000   # a 2-hour window at low resolution answers in a few minutes
 
 
 class VideoInaccessible(Exception):
@@ -220,6 +225,8 @@ def _call_model(model: str, url: str, prompt: str, schema: dict, start: int | No
             if ("PERMISSION_DENIED" in msg and any(k in low for k in ("video", "file", "url", "access"))) \
                     or ("400" in msg and "video" in low and "INVALID_ARGUMENT" in msg):
                 raise VideoInaccessible(msg[:200])
+            if "timed out" in low or "timeout" in low:
+                raise _Overloaded(f"{model}: no answer in {REQUEST_TIMEOUT_MS // 60000} min")
             # every request counts against the free tier's small per-model daily request quota,
             # failed ones included: do not hammer a busy model
             if ("503" in msg or "UNAVAILABLE" in msg) and not is_quota:

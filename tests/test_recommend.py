@@ -330,3 +330,11 @@ def test_gemini_busy_model_moves_to_next(monkeypatch):
     import pytest
     with pytest.raises(jobs.Retry, match="overloaded"):
         G._call("u", "p", {}, None, None, "low", 1, pool=["a", "b"])
+
+
+def test_gemini_client_has_timeout(monkeypatch):
+    from epee_lab import config
+    from epee_lab.analyze import gemini as G
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "x")
+    c = G._client()
+    assert c._api_client._http_options.timeout == G.REQUEST_TIMEOUT_MS
