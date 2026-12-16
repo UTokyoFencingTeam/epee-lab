@@ -81,6 +81,16 @@ class Player {
   playing() {
     try { return this.ready && this.yt.getPlayerState() === 1; } catch { return false; }
   }
+  // --- slow motion / frame stepping (fractional seconds) ---
+  get canSlow() { return true; }
+  timeF() { try { if (this.ready) return this.yt.getCurrentTime() || 0; } catch { /* ignore */ } return this.pending ?? this.startT; }
+  seekF(t, play = true) {
+    t = Math.max(0, Number(t) || 0);
+    if (!this.ready) { this.pending = Math.floor(t); return; }
+    try { this.yt.seekTo(t, true); if (play) this.yt.playVideo(); } catch { /* ignore */ }
+  }
+  pause() { try { this.yt.pauseVideo(); } catch { /* ignore */ } }
+  setRate(r) { try { this.yt.setPlaybackRate(r); } catch { /* ignore */ } }
   destroy() {
     this.destroyed = true;
     try { this.yt?.destroy(); } catch { /* ignore */ }
@@ -128,6 +138,17 @@ class FilePlayer {
   }
   time() { return this.v && this.ready ? Math.floor(this.v.currentTime || 0) : this.startT; }
   playing() { return !!this.v && !this.v.paused && !this.v.ended; }
+  get canSlow() { return !!this.v; }   // not in Drive's own player (fallback)
+  timeF() { return this.v && this.ready ? this.v.currentTime || 0 : this.startT; }
+  seekF(t, play = true) {
+    t = Math.max(0, Number(t) || 0);
+    if (!this.v) return;
+    if (!this.ready) { this.startT = t; return; }
+    this.v.currentTime = t;
+    if (play) this.v.play().catch(() => {});
+  }
+  pause() { this.v?.pause(); }
+  setRate(r) { if (this.v) this.v.playbackRate = r; }
   toggleMute() {
     const muted = this.v ? !this.v.muted : !muteWanted();
     if (this.v) this.v.muted = muted;

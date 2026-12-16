@@ -23,7 +23,20 @@ export async function videoView(root, { id }, query, ctx) {
       <div class="player-bar">
         <button type="button" class="btn small primary" data-act="note-here">⏱ ここにメモ</button>
         <button type="button" class="btn small" data-act="notes-jump">メモ一覧 <span id="note-count" class="muted"></span></button>
-        <button type="button" class="btn small" data-act="mute" id="mute-btn" aria-pressed="${muteWanted() ? 'true' : 'false'}">${muteWanted() ? '🔇 消音中' : '🔊 消音'}</button>
+        <button type="button" class="btn small" data-act="mute" id="mute-btn" aria-pressed="${muteWanted() ? 'true' : 'false'}" aria-label="${muteWanted() ? '消音中' : '音あり'}">${muteWanted() ? '🔇' : '🔊'}</button>
+        <button type="button" class="btn small" data-act="slow" id="slow-btn" aria-expanded="false" aria-controls="slow-panel">🐢 スロー</button>
+      </div>
+      <div class="slow-panel" id="slow-panel" hidden>
+        <div class="seg slow-rates" role="group" aria-label="再生の速さ">
+          <button type="button" data-act="rate" data-r="0.25">0.25倍</button>
+          <button type="button" data-act="rate" data-r="0.5">0.5倍</button>
+          <button type="button" data-act="rate" data-r="1" class="on" aria-pressed="true">等速</button>
+        </div>
+        <div class="slow-tools">
+          <button type="button" class="btn small" data-act="step" data-d="-0.1" aria-label="0.1秒戻る">◀ 0.1秒</button>
+          <button type="button" class="btn small primary" data-act="loop5" id="loop-btn">↺ 直前5秒をくり返す</button>
+          <button type="button" class="btn small" data-act="step" data-d="0.1" aria-label="0.1秒進む">0.1秒 ▶</button>
+        </div>
       </div></div>
     <div class="vbody">${loadingHtml()}</div></div>`);
   const pbox = root.querySelector('#pbox');
@@ -47,6 +60,50 @@ export async function videoView(root, { id }, query, ctx) {
     destroyPlayer();
   });
   ctx.onSeek = (t) => history.replaceState(null, '', `#/video/${vid}?t=${t}`);
+
+  // ---------- slow motion: speed, a repeating section, 0.1 s steps ----------
+  const slowPanel = root.querySelector('#slow-panel');
+  const slowBtn = root.querySelector('#slow-btn');
+  const loopBtn = root.querySelector('#loop-btn');
+  let loop = null;          // { a, b } seconds
+  const LOOP_LABEL = '↺ 直前5秒をくり返す';
+  const showRate = (r) => slowPanel.querySelectorAll('[data-act="rate"]').forEach((x) => {
+    const on = Number(x.dataset.r) === r; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on));
+  });
+  const setRate = (r) => { player.setRate?.(r); showRate(r); };
+  const openSlow = (open) => {
+    slowPanel.hidden = !open; slowBtn.setAttribute('aria-expanded', String(open)); slowBtn.classList.toggle('on', open);
+  };
+  const stopLoop = () => { loop = null; loopBtn.textContent = LOOP_LABEL; loopBtn.classList.add('primary'); };
+  const startLoop = (a, b) => {
+    if (!player.canSlow) { toast('この動画はスロー再生に対応していません'); return; }
+    loop = { a: Math.max(0, a), b };
+    loopBtn.textContent = '■ くり返しを止める';
+    loopBtn.title = `${fmtT(Math.floor(loop.a))}〜${fmtT(Math.ceil(b))} を0.25倍でくり返し中`;
+    loopBtn.classList.remove('primary');
+    openSlow(true);
+    setRate(0.25);
+    player.seekF(loop.a, true);
+  };
+  const loopIv = setInterval(() => {
+    if (!loop || !player.ready) return;
+    const t = player.timeF();
+    if (t > loop.b + 3 || t < loop.a - 3) stopLoop();          // the user jumped elsewhere
+    else if (t >= loop.b) player.seekF(loop.a, true);
+  }, 120);
+  ctx.onCleanup(() => clearInterval(loopIv));
+  const slowAct = {
+    slow: () => openSlow(slowPanel.hidden),
+    rate: (b) => { if (!player.canSlow) { toast('この動画はスロー再生に対応していません'); return; } setRate(Number(b.dataset.r)); },
+    loop5: () => { if (loop) { stopLoop(); setRate(1); return; } const t = player.timeF(); startLoop(t - 5, Math.max(t, 1)); },
+    step: (b) => {
+      if (!player.canSlow) return;
+      stopLoop(); player.pause();
+      player.seekF(player.timeF() + Number(b.dataset.d), false);
+    },
+    // a scoring action: from 4 s before to 2 s after, at quarter speed
+    'slow-at': (b) => { const t = Number(b.dataset.t) || 0; startLoop(t - 4, t + 2); root.querySelector('.player-sticky')?.scrollIntoView({ block: 'nearest' }); },
+  };
 
   let noteT = null;
   // club videos are reviewed as a team → notes default to 「みんなに公開」; research videos default to private
@@ -219,7 +276,8 @@ export async function videoView(root, { id }, query, ctx) {
 
       ${touches.length ? html`<details class="touches" open><summary>得点場面 ${touches.length}</summary>
         <ol class="timeline">${touches.map((t) => html`<li class="touch">
-          <button type="button" class="ts" data-seek="${t.t ?? 0}" aria-label="${fmtT(t.t)} へ移動">▶ ${fmtT(t.t)}</button>
+          <span class="ts-col"><button type="button" class="ts" data-seek="${t.t ?? 0}" aria-label="${fmtT(t.t)} へ移動">▶ ${fmtT(t.t)}</button>
+            ${t.t != null ? html`<button type="button" class="ts slow-ts" data-act="slow-at" data-t="${t.t}" aria-label="${fmtT(t.t)} の場面をスローでくり返す">🐢 スロー</button>` : ''}</span>
           <div class="touch-main">
             <div><strong>${scorerName(t, b)}</strong>
               ${t.action ? html`<span class="act">${actionLabel(t.action)}</span>` : ''}
@@ -548,6 +606,7 @@ export async function videoView(root, { id }, query, ctx) {
     if (!b || !root.contains(b)) return;
     const a = b.dataset.act;
     const bid = b.dataset.id;
+    if (slowAct[a]) { slowAct[a](b); return; }
     switch (a) {
       case 'share': {
         const t = curTime();
@@ -574,7 +633,7 @@ export async function videoView(root, { id }, query, ctx) {
         break;
       case 'note-t': noteT = curTime(); b.textContent = `位置 ${fmtT(noteT)}`; break;
       case 'note-here': noteHereForm(); break;
-      case 'mute': { const m = player.toggleMute(); b.textContent = m ? '🔇 消音中' : '🔊 消音'; b.setAttribute('aria-pressed', String(m)); break; }
+      case 'mute': { const m = player.toggleMute(); b.textContent = m ? '🔇' : '🔊'; b.setAttribute('aria-pressed', String(m)); b.setAttribute('aria-label', m ? '消音中' : '音あり'); break; }
       case 'notes-jump': root.querySelector('#notes-sec')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
       case 'note-reply': { const n = d.notes.find((x) => String(x.id) === bid); if (n) noteReplyForm(n); break; }
       case 'note-edit': { const n = d.notes.find((x) => String(x.id) === bid); if (n) noteEditForm(n); break; }
