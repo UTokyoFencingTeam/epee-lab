@@ -11,6 +11,10 @@ on:
       analysis_minutes:
         description: "AI 解析に使う分数"
         default: "240"
+      retry_quota:
+        description: "上限で止めた Gemini モデルをもう一度試す"
+        type: boolean
+        default: false
 concurrency: epee-db                 # one job at a time touches the saved DB (shared with "publish")
 permissions:
   contents: write                 # release assets (DB copies)
@@ -78,6 +82,10 @@ jobs:
       - name: Lessons from their captions (monid free tier, saves video quota)
         run: python cli.py lesson-captions --max 45 || true
         env: { MONID_API_KEY: "${{ secrets.MONID_API_KEY }}" }
+
+      - name: Try the Gemini models again that were stopped at their daily quota
+        if: ${{ inputs.retry_quota }}
+        run: python -c "from epee_lab import db; c=db.get(); print(c.execute(\"DELETE FROM settings WHERE key LIKE 'quota_block:%'\").rowcount, 'cleared'); c.commit()"
 
       - name: Daily pipeline
         run: python cli.py daily
