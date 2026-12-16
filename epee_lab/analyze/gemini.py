@@ -236,7 +236,7 @@ def _call_model(model: str, url: str, prompt: str, schema: dict, start: int | No
                 raise _Overloaded(f"{model}: {msg[:100]}")
             if is_quota:
                 if "per day" in low or "PerDay" in msg:
-                    log.warning("gemini %s daily quota: %s", model, msg[:400])
+                    log.warning("gemini %s daily quota: %s", model, " ".join(re.findall(r"Quota exceeded for metric: [^,]+, limit: [0-9]+[^*]{0,120}", msg)) or msg[:1500])
                     raise _DailyQuota(f"{model} daily quota", _retry_delay(msg))
                 if attempt == 2:
                     raise jobs.Retry(f"gemini rate limited: {msg[:120]}", 1800)
