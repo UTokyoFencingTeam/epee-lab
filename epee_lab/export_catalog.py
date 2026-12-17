@@ -41,12 +41,15 @@ def _facets(con, v, card, comp_year) -> dict:
     cty = set(c for c in (v["countries"] or "").split(",") if c)
     for b in con.execute("SELECT * FROM bouts WHERE video_id=?", (vid,)):
         sides = {}
+        hts = {}
         for side, fcol, rawcol in (("A", "fencer_a_id", "fencer_a_raw"), ("B", "fencer_b_id", "fencer_b_raw")):
             fid = b[fcol]
             tr: dict[str, list] = {}
             if fid:
-                f = con.execute("SELECT name, name_ja, country, hand, hand_source FROM fencers WHERE id=?", (fid,)).fetchone()
+                f = con.execute("SELECT name, name_ja, country, hand, hand_source, height FROM fencers WHERE id=?", (fid,)).fetchone()
                 if f:
+                    if isinstance(f["height"], int) and 150 <= f["height"] <= 215:
+                        hts[side] = f["height"]
                     text += [f["name"] or "", f["name_ja"] or ""]
                     if f["country"]:
                         cty.add(f["country"])
@@ -56,12 +59,15 @@ def _facets(con, v, card, comp_year) -> dict:
                                      "AND trait IN ('hand','grip','style','pommeling')", (fid,)):
                     tr.setdefault(t["trait"], []).append([t["value"], t["source"]])
             for t in con.execute("SELECT trait, value, source FROM traits WHERE superseded=0 AND bout_id=? AND side=? "
-                                 "AND trait IN ('hand','grip','style','pommeling')", (b["id"], side)):
+                                 "AND trait IN ('hand','grip','style','pommeling','height_rel')", (b["id"], side)):
                 tr.setdefault(t["trait"], []).append([t["value"], t["source"]])
             text.append(b[rawcol] or "")
             sides[side] = {"f": fid, "t": tr}
         acts = [[t["action"], t["source"]] for t in con.execute("SELECT action, source FROM touches WHERE bout_id=? AND action IS NOT NULL", (b["id"],))]
-        bouts.append({"A": sides["A"], "B": sides["B"], "act": acts, "nr": b["needs_review"]})
+        hb = {"A": sides["A"], "B": sides["B"], "act": acts, "nr": b["needs_review"]}
+        if len(hts) == 2:   # registered heights (FIE / Wikidata): A minus B in cm
+            hb["hd"] = hts["A"] - hts["B"]
+        bouts.append(hb)
     return {"yr": yr, "lvl": v["event_level"] or (card["competition"] or {}).get("level"), "cty": sorted(cty),
             "ev": event_of(v["title"] or "", v["is_epee_men"]),
             # bouts of other events are stored as kind 'other': the title rule says what they really are

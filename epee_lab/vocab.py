@@ -6,6 +6,8 @@ TRAITS = {
     "pommeling": {"label": "ポメリング", "values": {"yes": "あり", "no": "なし"}},
     "style": {"label": "タイプ", "values": {"attacker": "攻撃型", "defender": "守備型", "counter": "カウンター型", "mixed": "混合"}},
     "distance": {"label": "距離管理", "values": {"long": "遠間を保つ", "medium": "中間", "close": "近間を好む", "variable": "変化をつける"}},
+    "height_rel": {"label": "身長（相手と比べて）", "values": {"much_taller": "かなり高い", "taller": "やや高い", "similar": "ほぼ同じ",
+                                                              "shorter": "やや低い", "much_shorter": "かなり低い"}},
     "favorite_actions": {"label": "得意技・頻出技", "values": None},
     "attack_build": {"label": "攻撃の組み立て", "values": None},
     "adaptation": {"label": "相手への対応", "values": None},

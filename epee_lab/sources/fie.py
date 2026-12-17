@@ -115,11 +115,13 @@ def upsert_fencer(a: dict, con=None) -> int:
             a.get("rank") if isinstance(a.get("rank"), int) else None)
     if row:
         fid = row[0]
-        con.execute("UPDATE fencers SET name=?,last_name=?,first_name=?,country=?,birth_date=?,hand=?,hand_source=?,height=?,rank=?,updated_at=datetime('now') WHERE id=?",
-                    (*vals, fid))
+        # FIE leaves most heights empty: keep one Wikidata filled in instead of erasing it
+        con.execute("UPDATE fencers SET name=?,last_name=?,first_name=?,country=?,birth_date=?,hand=?,hand_source=?,"
+                    "height_source=CASE WHEN ? IS NULL THEN height_source ELSE 'fie' END,height=COALESCE(?,height),rank=?,updated_at=datetime('now') WHERE id=?",
+                    (*vals[:7], vals[7], vals[7], vals[8], fid))
     else:
-        fid = con.execute("INSERT INTO fencers(name,last_name,first_name,country,birth_date,hand,hand_source,height,rank,fie_id) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                          (*vals, a["id"])).lastrowid
+        fid = con.execute("INSERT INTO fencers(name,last_name,first_name,country,birth_date,hand,hand_source,height,rank,fie_id,height_source) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                          (*vals, a["id"], "fie" if vals[7] is not None else None)).lastrowid
     # aliases for title matching
     for al in {norm(name), norm(f"{first} {last}"), norm(f"{last} {first}")}:
         if al:

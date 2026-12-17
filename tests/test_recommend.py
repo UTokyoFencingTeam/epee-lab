@@ -338,3 +338,36 @@ def test_gemini_client_has_timeout(monkeypatch):
     monkeypatch.setattr(config, "GEMINI_API_KEY", "x")
     c = G._client()
     assert c._api_client._http_options.timeout == G.REQUEST_TIMEOUT_MS
+
+
+def test_height_difference_from_analysis_and_registered_heights():
+    from epee_lab.analyze import gemini as G
+    from epee_lab.sources import fie, wikidata
+    con = db.get()
+    # video analysis: left clearly taller → A much_taller / B much_shorter; unsure answers are not stored
+    vid = _video(con, "hgt1", "height test 1")
+    G._store_match(con, vid, {"bouts": [
+        {"t_start": 0, "t_end": 100, "confidence": 0.8, "taller": "left_much", "taller_conf": 0.8, "fencers": []},
+        {"t_start": 300, "t_end": 400, "confidence": 0.8, "taller": "similar", "taller_conf": 0.2, "fencers": []}]})
+    got = con.execute("SELECT side, value FROM traits t JOIN bouts b ON b.id=t.bout_id WHERE b.video_id=? AND trait='height_rel' ORDER BY side", (vid,)).fetchall()
+    assert [tuple(r) for r in got] == [("A", "much_taller"), ("B", "much_shorter")]
+    # Wikidata: cm and m units, implausible values dropped; FIE height wins, and an empty FIE height keeps Wikidata's
+    rows = [{"fie": {"value": "900001"}, "h": {"value": "1.93"}, "u": {"value": "http://www.wikidata.org/entity/Q11573"}},
+            {"fie": {"value": "900002"}, "h": {"value": "178"}, "u": {"value": "http://www.wikidata.org/entity/Q174728"}},
+            {"fie": {"value": "900003"}, "h": {"value": "18"}, "u": {"value": "http://www.wikidata.org/entity/Q174728"}}]
+    assert wikidata.parse(rows) == {900001: 193, 900002: 178}
+    fa = fie.upsert_fencer({"id": 900001, "lastName": "HGT", "firstName": "Tall", "hand": "R"}, con)
+    fb = fie.upsert_fencer({"id": 900002, "lastName": "HGT", "firstName": "Short", "height": 175}, con)
+    assert wikidata.apply({900001: 193, 900002: 178}, con) == 1
+    fie.upsert_fencer({"id": 900001, "lastName": "HGT", "firstName": "Tall", "hand": "R"}, con)   # FIE again, still no height
+    assert con.execute("SELECT height, height_source FROM fencers WHERE id=?", (fa,)).fetchone()[:] == (193, "wikidata")
+    assert con.execute("SELECT height, height_source FROM fencers WHERE id=?", (fb,)).fetchone()[:] == (175, "fie")
+    v2 = _video(con, "hgt2", "height test 2")
+    con.execute("INSERT INTO bouts(video_id,fencer_a_id,fencer_b_id,source) VALUES(?,?,?,'rule')", (v2, fa, fb))
+    con.commit()
+    c = client()
+    ids = lambda q: {x["id"] for x in c.get(f"/api/videos?per=100&{q}").json()["items"]}
+    assert {vid, v2} <= ids("hdiff=big")          # 18cm registered; AI "much" for the other
+    assert {vid, v2} <= ids("hdiff=some")
+    assert not {vid, v2} & ids("hdiff=same")
+    assert v2 in ids("hdiff=big&min_source=official") and vid not in ids("hdiff=big&min_source=official")

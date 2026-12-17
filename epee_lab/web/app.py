@@ -250,7 +250,8 @@ def fencers(q: str = "", limit: int = 30, u=Depends(current_user)):
 def _fencer_ref(con, fid):
     if not fid:
         return None
-    r = con.execute("SELECT id, name, name_ja, country, hand FROM fencers WHERE id=?", (fid,)).fetchone()
+    r = con.execute("SELECT id, name, name_ja, country, hand, CASE WHEN height BETWEEN 150 AND 215 THEN height END height, "
+                    "height_source FROM fencers WHERE id=?", (fid,)).fetchone()
     return dict(r) if r else None
 
 
@@ -323,7 +324,7 @@ def fencer(fid: int, u=Depends(current_user)):
     rank = {"official": 4, "verified": 3, "manual": 3, "ai": 1, "rule": 0}
     acc: dict[str, dict[str, dict]] = {}
     for t in traits:
-        if t["trait"] in ("attack_build", "adaptation"):
+        if t["trait"] in ("attack_build", "adaptation", "height_rel"):   # height_rel is relative to that bout's opponent
             continue
         vals = _action_list(t["value"]) if t["trait"] == "favorite_actions" else [t["value"]]
         for val in vals:
@@ -367,6 +368,11 @@ def _side_cond(side: str, filt: dict, sources: tuple, args: list) -> str:
 
 
 YEAR_EXPR = "COALESCE(v.event_year, c.year, CAST(substr(v.published_at,1,4) AS INT))"
+
+
+HDIFF_SQL = {"big": (">= 10", ("much_taller", "much_shorter")),
+             "some": (">= 5", ("much_taller", "much_shorter", "taller", "shorter")),
+             "same": ("< 5", ("similar",))}
 
 
 def build_query(p: dict, uid: int) -> tuple[str, list]:
@@ -449,6 +455,16 @@ def build_query(p: dict, uid: int) -> tuple[str, list]:
         where.append("v.id IN (SELECT b.video_id FROM touches t JOIN bouts b ON b.id=t.bout_id WHERE t.action=? "
                      f"AND t.source IN ({','.join('?' * len(sources))}))")
         args += [p["action"], *sources]
+    if p.get("hdiff") in HDIFF_SQL:   # same rule as cf/web/local.js heightOk()
+        reg, rels = HDIFF_SQL[p["hdiff"]]
+        hd = "(SELECT ABS(fa.height-fb.height) FROM fencers fa, fencers fb WHERE fa.id=b.fencer_a_id AND fb.id=b.fencer_b_id " \
+             "AND fa.height BETWEEN 150 AND 215 AND fb.height BETWEEN 150 AND 215)"
+        cond = f"({hd} {reg})" if "official" in sources else "0"
+        cond += (f" OR ({hd} IS NULL OR 'official' NOT IN ({','.join('?' * len(sources))})) AND EXISTS (SELECT 1 FROM traits t WHERE t.bout_id=b.id "
+                 f"AND t.side='A' AND t.trait='height_rel' AND t.superseded=0 AND t.value IN ({','.join('?' * len(rels))}) "
+                 f"AND t.source IN ({','.join('?' * len(sources))}))")
+        where.append(f"v.id IN (SELECT b.video_id FROM bouts b WHERE {cond})")
+        args += [*sources, *rels, *sources]
     fa = {k: p.get(f"a_{k}") or p.get(f"any_{k}") for k in ("hand", "grip", "style", "pommeling")}
     fb = {k: p.get(f"b_{k}") for k in ("hand", "grip", "style", "pommeling")}
     if any(fa.values()) or any(fb.values()):

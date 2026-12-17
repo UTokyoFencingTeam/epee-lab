@@ -69,6 +69,10 @@ jobs:
         if: steps.check.outputs.go
         run: python cli.py screen-fencing || true
 
+      - name: Heights FIE leaves empty, from Wikidata (one free request)
+        if: steps.check.outputs.go
+        run: python cli.py wikidata-heights || true
+
       - name: Build and deploy the site
         if: steps.check.outputs.go
         run: |

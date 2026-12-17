@@ -28,6 +28,10 @@ TRAIT_ENUMS = {
     "distance": ["long", "medium", "close", "variable", "unknown"],
 }
 
+# bout-level height comparison → per-side trait 'height_rel' (vocab.TRAITS)
+TALLER = {"left_much": ("much_taller", "much_shorter"), "left_slight": ("taller", "shorter"), "similar": ("similar", "similar"),
+          "right_slight": ("shorter", "taller"), "right_much": ("much_shorter", "much_taller"), "unknown": None}
+
 MATCH_PROMPT = """あなたはフェンシング（男子エペ）の分析専門家です。この動画（区間: {window}）を見て、JSONだけを返してください。
 
 厳守事項:
@@ -39,6 +43,7 @@ MATCH_PROMPT = """あなたはフェンシング（男子エペ）の分析専�
 - エペ以外の種目、女子の試合しか映っていない場合は is_epee_men=false とし bouts は空にする。
 - 特徴（利き手・グリップ・ポメリング・タイプ・距離管理）は映像で十分に確認できた場合のみ値を入れ、confidence(0-1)を付ける。
 - グリップ: french=フレンチ（まっすぐな柄）、belgian=ベルギアン（指を通す突起のあるピストルグリップ）、pistol=ピストルグリップだが種類を判別できない／ベルギアン以外（ビスコンティ・ドイツ型など）。
+- taller: 2人が並んで構えた場面で比べた身長差。left_much/right_much=明らかに高い（目安10cm以上）、left_slight/right_slight=やや高い（目安5〜10cm）、similar=ほぼ同じ。カメラの角度や遠近で判断できないときは unknown。taller_conf(0-1)を付ける。
 - touches は得点（ランプ点灯で得点となった場面）のみ。action は次から選ぶ: {actions}
 - target は次から選ぶ: {targets}
 - 説明文は日本語で簡潔に。
@@ -91,6 +96,8 @@ def _schema_match():
             "round": {"type": "string", "nullable": True},
             "score_left": {"type": "integer", "nullable": True}, "score_right": {"type": "integer", "nullable": True},
             "confidence": {"type": "number"},
+            "taller": {"type": "string", "enum": list(TALLER)},
+            "taller_conf": {"type": "number"},
             "fencers": {"type": "array", "items": fencer},
             "touches": {"type": "array", "items": touch},
         },
@@ -311,6 +318,11 @@ def _store_match(con, vid: int, data: dict, occupied: list | None = None) -> int
                 if f.get(f"{k}_ja"):
                     con.execute("INSERT INTO traits(fencer_id,bout_id,side,trait,value,detail_ja,source,confidence,model) VALUES(?,?,?,?,?,?,'ai',0.5,?)",
                                 (fid, bid, side, k, k, f[f"{k}_ja"][:500], _last_model[0] or config.GEMINI_VIDEO_MODEL))
+        rel = TALLER.get(b.get("taller") or "unknown")
+        if rel and (b.get("taller_conf") is None or b["taller_conf"] >= 0.5):
+            for side, fid, val in (("A", fa, rel[0]), ("B", fb, rel[1])):
+                con.execute("INSERT INTO traits(fencer_id,bout_id,side,trait,value,source,confidence,model) VALUES(?,?,?,'height_rel',?,'ai',?,?)",
+                            (fid, bid, side, val, b.get("taller_conf"), _last_model[0] or config.GEMINI_VIDEO_MODEL))
         for t in b.get("touches", []):
             scorer = {"left": "A", "right": "B"}.get(t["scorer"], t["scorer"])
             con.execute("INSERT INTO touches(bout_id,t,scorer,action,target,score_after,description_ja,source,confidence) VALUES(?,?,?,?,?,?,?,'ai',?)",

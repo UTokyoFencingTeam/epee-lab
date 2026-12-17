@@ -255,6 +255,13 @@ export async function videoView(root, { id }, query, ctx) {
     </li>`;
   }
 
+  function heightLine(b) {
+    const ha = b.fencer_a?.height, hb = b.fencer_b?.height;
+    if (!ha || !hb) return '';
+    const src = [b.fencer_a.height_source, b.fencer_b.height_source].includes('wikidata') ? 'FIE・Wikidata' : 'FIE';
+    return html`<div class="muted small">身長 ${ha}cm vs ${hb}cm（差 ${Math.abs(ha - hb)}cm・${src}）</div>`;
+  }
+
   function boutBlock(b, admin) {
     const traits = b.traits || [];
     const groups = [];
@@ -278,6 +285,7 @@ export async function videoView(root, { id }, query, ctx) {
       ${b.needs_review && b.review_note ? html`<div class="muted small">⚠ ${b.review_note}</div>` : ''}
       <div class="bout-line big">${fencerHtml(b.fencer_a, b.fencer_a_raw)} ${scoreHtml(b)} ${fencerHtml(b.fencer_b, b.fencer_b_raw)}</div>
       ${officialLine(b.official)}
+      ${heightLine(b)}
       ${b.t_end != null ? html`<div class="muted small">${fmtT(b.t_start)} 〜 ${fmtT(b.t_end)}</div>` : ''}
       ${admin ? html`<div class="adm">
         ${b.source !== 'verified' && b.source !== 'official' ? html`<button type="button" class="btn tiny ok" data-act="bout-verify" data-id="${b.id}">確認済みにする</button>` : ''}

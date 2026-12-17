@@ -325,6 +325,7 @@ MIGRATIONS = [
     "CREATE INDEX IF NOT EXISTS ix_ob_fb ON official_bouts(fencer_b_fie_id)",
     "ALTER TABLE bouts ADD COLUMN official_bout_id INTEGER REFERENCES official_bouts(id) ON DELETE SET NULL",
     "ALTER TABLE bouts ADD COLUMN round_source TEXT",   # 'official' when round was filled from the linked FIE bout
+    "ALTER TABLE fencers ADD COLUMN height_source TEXT",   # 'fie' | 'wikidata'
     "CREATE INDEX IF NOT EXISTS ix_bouts_official ON bouts(official_bout_id)",
     "ALTER TABLE videos ADD COLUMN epee_note TEXT",   # evidence for AI (Claude/Gemini) weapon+gender judgments
     # event metadata read from title/description: rule (regex) < ai (Claude/Gemini reading the title) < manual

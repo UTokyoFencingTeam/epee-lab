@@ -75,6 +75,21 @@ function sideOk(side, filt, srcs) {
   return true;
 }
 
+// 身長差: registered heights (FIE / Wikidata, source 'official') first, else the video analysis' comparison
+const HREL = { much_taller: 'big', much_shorter: 'big', taller: 'some', shorter: 'some', similar: 'same' };
+function heightOk(b, want, srcs) {
+  let cls = null;
+  if (b.hd != null && srcs.includes('official')) {
+    const d = Math.abs(b.hd);
+    cls = d >= 10 ? 'big' : d >= 5 ? 'some' : 'same';
+  } else {
+    const r = (b.A.t.height_rel || []).find(([, s]) => srcs.includes(s));
+    cls = r ? HREL[r[0]] : null;
+  }
+  if (!cls) return false;
+  return want === 'some' ? cls !== 'same' : cls === want;
+}
+
 function matcher(p, st) {
   const terms = String(p.q || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 12);
   const kinds = list(p.kind), levels = list(p.level), ages = list(p.age), tags = list(p.tag);
@@ -114,6 +129,7 @@ function matcher(p, st) {
     if (fq && !x.txt.includes(fq)) return false;
     if (tags.length && !tags.every((t) => (v.tags || []).some((g) => g.tag === t))) return false;
     if (p.action && !x.b.some((b) => b.act.some(([a, s]) => a === p.action && srcs.includes(s)))) return false;
+    if (['big', 'some', 'same'].includes(p.hdiff) && !x.b.some((b) => heightOk(b, p.hdiff, srcs))) return false;
     if (traitF && !x.b.some((b) => (sideOk(b.A, fa, srcs) && sideOk(b.B, fb, srcs)) || (sideOk(b.B, fa, srcs) && sideOk(b.A, fb, srcs)))) return false;
     if ((p.fav === '1' || p.fav === 1) && !st?.favSet.has(v.id)) return false;
     if (p.needs_review === '1' && !x.b.some((b) => b.nr)) return false;

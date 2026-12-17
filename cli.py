@@ -262,6 +262,11 @@ def cmd_lesson_captions(a):
     print(json.dumps(transcript.run(a.max), ensure_ascii=False))
 
 
+def cmd_wikidata_heights(a):
+    from epee_lab.sources import wikidata
+    print(wikidata.refresh())
+
+
 def cmd_screen_fencing(a):
     """Hide videos that are not sport fencing (Apex Legends 「エペ」, HEMA, kyudo...): rules + Gemini free text models."""
     from epee_lab.classify import screen
@@ -322,6 +327,11 @@ def cmd_daily(a):
         summary["validate"] = validate_all()  # cheap; picks up newly crawled fencers
         summary["linkcheck_enq"] = linkcheck.enqueue_stale(days=14, limit=800)
         summary["other"] = jobs.drain(["linkcheck", "fie_athlete"], stop_after_s=_cap("OTHER", 60), sleep_s=0)
+        try:   # heights FIE leaves empty, from Wikidata (one free request)
+            from epee_lab.sources import wikidata
+            summary["heights"] = wikidata.refresh()
+        except Exception as e:  # noqa: BLE001
+            summary["heights_error"] = repr(e)[:200]
         if config.GEMINI_API_KEY and config.GEMINI_TIER == "free":
             # free tier costs nothing → queue a day's worth automatically (paid tier always needs approval)
             from epee_lab.analyze import gemini
@@ -372,6 +382,7 @@ def main():
     s.add_argument("--headless", action="store_true"); s.set_defaults(f=cmd_app_analyze)
     s = sp.add_parser("app-export"); s.add_argument("--out", required=True); s.add_argument("--mark-sent", action="store_true"); s.set_defaults(f=cmd_app_export)
     s = sp.add_parser("apply-reports"); s.add_argument("file"); s.add_argument("--out", required=True); s.set_defaults(f=cmd_apply_reports)
+    sp.add_parser("wikidata-heights").set_defaults(f=cmd_wikidata_heights)
     s = sp.add_parser("screen-fencing"); s.add_argument("--max-requests", type=int, default=20); s.add_argument("--no-ai", action="store_true"); s.set_defaults(f=cmd_screen_fencing)
     s = sp.add_parser("lesson-captions"); s.add_argument("--max", type=int, default=45); s.set_defaults(f=cmd_lesson_captions)
     s = sp.add_parser("import-app"); s.add_argument("files", nargs="*"); s.set_defaults(f=cmd_import_app)

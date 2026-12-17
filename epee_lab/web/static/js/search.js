@@ -8,10 +8,11 @@ import { videoCard, attachPickers, fencerPicker, emptyState, errorHtml } from '.
 // Keys kept in the hash. `fn` is the fencer display name (hash only, never sent as-is).
 const MULTI = ['ev', 'kind', 'level', 'age', 'tag'];
 const EVENTS = { ME: '男子エペ', WE: '女子エペ', MF: '男子フルーレ', WF: '女子フルーレ', MS: '男子サーブル', WS: '女子サーブル' };
-const SINGLE = ['q', 'year_from', 'year_to', 'country', 'lang', 'any_hand', 'any_grip', 'fencer', 'fn', 'action', 'min_source', 'fav', 'sort', 'seed',
+const SINGLE = ['q', 'year_from', 'year_to', 'country', 'lang', 'any_hand', 'any_grip', 'fencer', 'fn', 'action', 'hdiff', 'min_source', 'fav', 'sort', 'seed',
   'a_hand', 'a_grip', 'a_style', 'a_pommeling', 'b_hand', 'b_grip', 'b_style', 'b_pommeling'];
 const SIDE_TRAITS = ['hand', 'grip', 'style', 'pommeling'];
 const PER = 20;
+const HDIFF = { big: '大きい（10cm以上）', some: 'ある（5cm以上）', same: 'ほぼ同じ（5cm未満）' };
 
 function readFilters(query) {
   const f = {};
@@ -80,6 +81,7 @@ function activeChips(f) {
   if (f.any_grip) add('any_grip', `グリップ: ${traitValueLabel('grip', f.any_grip)}`);
   if (f.fencer || f.fn) add('fencer', `選手: ${f.fn || '#' + f.fencer}`);
   if (f.action) add('action', `技術: ${actionLabel(f.action)}`);
+  if (HDIFF[f.hdiff]) add('hdiff', `身長差: ${HDIFF[f.hdiff]}`);
   for (const s of ['a', 'b']) {
     const parts = SIDE_TRAITS.filter((t) => f[`${s}_${t}`]).map((t) => traitValueLabel(t, f[`${s}_${t}`]));
     if (parts.length) add(`side_${s}`, `${s.toUpperCase()}: ${parts.join('・')}`);
@@ -140,6 +142,8 @@ export async function searchView(root, params, query, ctx) {
         <div class="fgroup">${fencerPicker('fencer', '選手', f.fencer ? { id: f.fencer, name: f.fn || '' } : null, { textName: 'fn', textValue: f.fn })}</div>
         <div class="fgroup"><h3>レッスン・解説テーマ</h3>${chipChecks('tag', v.lesson_topics, f.tag)}</div>
         <div class="fgroup">${select('action', v.actions, f.action, { label: '技術（得点場面）' })}</div>
+        <div class="fgroup">${select('hdiff', HDIFF, f.hdiff, { label: '身長差' })}
+          <span class="hint">登録された身長（FIE・Wikidata）がある試合はその差で、ない試合は AI が映像で比べた結果で判定します。</span></div>
         <div class="fgroup matchup"><h3>組み合わせ検索</h3>
           <p class="hint">例: 左利き・フレンチ vs 右利き・ピストル（A/B の順は問いません）</p>
           <div class="sides">${sideFields('a', f)}<div class="vs" aria-hidden="true">vs</div>${sideFields('b', f)}</div>

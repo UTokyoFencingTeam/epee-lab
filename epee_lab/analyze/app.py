@@ -90,7 +90,8 @@ def clean_match(d: dict) -> dict:
         out["bouts"].append({"t_start": int(b["t_start"]), "t_end": int(_num(b.get("t_end"), b["t_start"])),
                              "round": b.get("round") if isinstance(b.get("round"), str) else None,
                              "score_left": _num(b.get("score_left")), "score_right": _num(b.get("score_right")),
-                             "confidence": _num(b.get("confidence"), 0.5), "fencers": fencers, "touches": touches})
+                             "confidence": _num(b.get("confidence"), 0.5), "fencers": fencers, "touches": touches,
+                             "taller": _pick(b.get("taller"), G.TALLER, "unknown"), "taller_conf": _num(b.get("taller_conf"), 0.0)})
     return out
 
 

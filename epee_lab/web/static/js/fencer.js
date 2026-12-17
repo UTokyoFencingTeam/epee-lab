@@ -40,6 +40,7 @@ export async function fencerView(root, { id }, query, ctx) {
         <dt>国</dt><dd>${ccBadge(f.country) || '-'}</dd>
         <dt>利き手</dt><dd>${f.hand ? html`<span class="hand hand-${f.hand}">${handLabel(f.hand)}</span>
           ${handOfficial ? html`<span class="src src-official static">FIE公式</span>` : srcBadge(f.hand_source)}` : html`<span class="muted">未登録</span>`}</dd>
+        ${f.height >= 150 && f.height <= 215 ? html`<dt>身長</dt><dd>${f.height}cm <span class="muted small">（${f.height_source === 'wikidata' ? 'Wikidata' : 'FIE'}）</span></dd>` : ''}
         ${f.fie_id ? html`<dt>FIE</dt><dd><a href="${safeUrl('https://fie.org/athletes/' + encodeURIComponent(f.fie_id))}" target="_blank" rel="noopener noreferrer">FIE ID ${f.fie_id} ↗</a></dd>` : ''}
         ${f.rank ? html`<dt>ランキング</dt><dd>${f.rank}</dd>` : ''}
         <dt>試合数</dt><dd>${f.n_bouts ?? bouts.length}</dd>
