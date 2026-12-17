@@ -38,8 +38,9 @@ export async function api(path, opts = {}) {
   return rawApi(path, opts);
 }
 
-export async function rawApi(path, { method = 'GET', body, noAuthRedirect = false } = {}) {
+export async function rawApi(path, { method = 'GET', body, noAuthRedirect = false, keepalive = false } = {}) {
   const opt = { method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
+  if (keepalive) opt.keepalive = true;   // still delivered when the page is being closed / the app sent to background
   if (body !== undefined) {
     opt.headers['Content-Type'] = 'application/json';
     opt.body = JSON.stringify(body);

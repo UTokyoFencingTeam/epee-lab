@@ -115,6 +115,8 @@ class FilePlayer {
       if (this.startT) v.currentTime = this.startT;
       opts.onReady?.();
     }, { once: true });
+    v.addEventListener('pause', () => opts.onState?.(2));   // same codes as YouTube: 2 paused, 0 ended
+    v.addEventListener('ended', () => opts.onState?.(0));
     v.addEventListener('volumechange', () => { try { localStorage.setItem(MUTE_KEY, v.muted ? '1' : '0'); } catch { /* ignore */ } });
     // phones can't decode every camera format (e.g. HEVC on some Android): fall back to Drive's own player
     v.addEventListener('error', () => {

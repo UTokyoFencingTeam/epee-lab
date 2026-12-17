@@ -14,7 +14,7 @@ import { reasonLine } from './home.js';
 import { createPlayer, destroyPlayer, curTime, muteWanted } from './player.js';
 import { discordStatus, shareSheet, postToDiscord, discordCheck } from './discord.js';
 
-const HISTORY_EVERY_MS = 15000;
+const HISTORY_EVERY_MS = 10000;   // D1 writes are free up to 100k/day: plenty at this rate
 
 export async function videoView(root, { id }, query, ctx) {
   const start = Math.max(0, parseInt(query.get('t'), 10) || 0);
@@ -50,14 +50,30 @@ export async function videoView(root, { id }, query, ctx) {
   if (!ctx.alive) return;
   document.title = `${d.video.title} - Épée Lab`;
 
-  const player = createPlayer(pbox, d.video.platform === 'drive' ? d.video : d.video.platform_id, start);
   const vid = d.video.id;
-  const postHistory = (t) => api('/api/history', { method: 'POST', body: { video_id: vid, t } }).catch(() => {});
+  // the watched position feeds 「続きから見る」: saved every few seconds while playing, on pause, and when the
+  // page is left or the phone switches to another app (keepalive: the request survives the page going away)
+  let lastSent = null;
+  const postHistory = (t, keepalive = false) => {
+    t = Math.max(0, Math.floor(Number(t) || 0));
+    if (t === lastSent) return;
+    lastSent = t;
+    api('/api/history', { method: 'POST', body: { video_id: vid, t }, keepalive }).catch(() => {});
+  };
+  const saveNow = (keepalive = false) => { if (player?.ready && player.time() > 0) postHistory(player.time(), keepalive); };
+  const player = createPlayer(pbox, d.video.platform === 'drive' ? d.video : d.video.platform_id, start,
+    { onState: (s) => { if (s === 2 || s === 0) saveNow(); } });
   postHistory(start);
   const iv = setInterval(() => { if (player.playing()) postHistory(player.time()); }, HISTORY_EVERY_MS);
+  const onHide = () => { if (document.visibilityState === 'hidden') saveNow(true); };
+  const onPageHide = () => saveNow(true);
+  document.addEventListener('visibilitychange', onHide);
+  window.addEventListener('pagehide', onPageHide);
   ctx.onCleanup(() => {
     clearInterval(iv);
-    if (player.ready && player.time() > 0) postHistory(player.time());
+    document.removeEventListener('visibilitychange', onHide);
+    window.removeEventListener('pagehide', onPageHide);
+    saveNow();
     destroyPlayer();
   });
   ctx.onSeek = (t) => history.replaceState(null, '', `#/video/${vid}?t=${t}`);

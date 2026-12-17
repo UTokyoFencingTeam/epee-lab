@@ -742,7 +742,7 @@ def home(u=Depends(current_user)):
     con = db.get()
     cont = []
     for h in con.execute("SELECT h.video_id, MAX(h.t) t, MAX(h.viewed_at) at FROM history h JOIN videos v ON v.id=h.video_id "
-                         "WHERE h.user_id=? AND h.t >= 30 AND (v.duration_s IS NULL OR h.t < v.duration_s - 60) "
+                         "WHERE h.user_id=? AND h.t >= 5 AND (v.duration_s IS NULL OR h.t < v.duration_s - 30) "
                          "GROUP BY h.video_id ORDER BY at DESC LIMIT 6", (u["id"],)).fetchall():
         v = con.execute("SELECT * FROM videos WHERE id=?", (h["video_id"],)).fetchone()
         if v:

@@ -50,9 +50,11 @@ function shard(kind, id) {
   if (!shardP.has(key)) shardP.set(key, getJSON(`/data/${key}.json`).catch((e) => { shardP.delete(key); throw e; }));
   return shardP.get(key).then((s) => s[id]);
 }
+// writes still on their way (e.g. the position saved while leaving a video): read the state after them
+let writing = Promise.resolve();
 function personal() {
   if (!stateP) {
-    stateP = rawApi('/api/state').then((s) => {
+    stateP = writing.then(() => rawApi('/api/state')).then((s) => {
       s.favSet = new Set(s.favorites.map((f) => f.video_id));
       s.hiddenSet = new Set(s.hidden);
       return s;
@@ -431,6 +433,7 @@ on('GET', /^\/api\/recommend(\?.*)?$/, async (m, path) => {
   const { limit = 20, kind } = qp(path);
   return recommend(Math.max(1, Math.min(Number(limit) || 20, 60)), ['match', 'lesson', 'tactics'].includes(kind) ? kind : null);
 });
+const CONT_MIN_S = 5;   // a few seconds watched is enough to offer 「続きから見る」
 on('GET', /^\/api\/home$/, async () => {
   const [cat, st] = await Promise.all([catalog(), personal()]);
   const cont = [];
@@ -439,7 +442,7 @@ on('GET', /^\/api\/home$/, async () => {
   try { gone = JSON.parse(localStorage.getItem('epee.contHide') || '{}'); } catch { /* ignore */ }
   for (const h of st.history) {
     const v = cat.byId.get(h.video_id);
-    if (!v || (h.t || 0) < 30 || (v.duration_s && h.t >= v.duration_s - 60)) continue;
+    if (!v || (h.t || 0) < CONT_MIN_S || (v.duration_s && h.t >= v.duration_s - 30)) continue;
     if (gone[h.video_id] === h.t) continue;
     const c = card(v, st);
     c.resume_t = h.t;
@@ -524,7 +527,10 @@ hooks.local = async (path, opts = {}) => {
   }
   if (method !== 'GET') {
     // favourites, history, hide, notes, playlists, club...: straight to the Worker, then refresh personal state
-    const r = await rawApi(path, opts);
+    const w = rawApi(path, opts);
+    writing = w.catch(() => {});
+    invalidate();
+    const r = await w;
     invalidate();
     if (bare === '/api/logout' || bare === '/api/login' || bare === '/api/register') meP = null;
     return r;
