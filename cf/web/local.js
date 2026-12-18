@@ -29,7 +29,12 @@ document.addEventListener('visibilitychange', () => {
 function catalog() {
   if (!catP) {
     loadedAt = Date.now();
-    catP = Promise.all([getJSON('/data/catalog.json'), getJSON('/api/reports/hidden').catch(() => [])]).then(([c, hidden]) => {
+    catP = Promise.all([getJSON('/data/catalog.json'), getJSON('/api/reports/hidden').catch(() => [])]).then(async ([c, hidden]) => {
+      // the video cards come in parts (videos-0.json, …) loaded side by side
+      if (!c.videos) {
+        const parts = await Promise.all(Array.from({ length: c.video_parts || 0 }, (_, i) => getJSON(`/data/videos-${i}.json`)));
+        c.videos = parts.flat();
+      }
       // videos members reported as not fencing disappear at once (the batch removes them for good later)
       const hid = new Set(hidden);
       if (hid.size) c.videos = c.videos.filter((v) => !hid.has(v.id));

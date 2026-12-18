@@ -5,7 +5,8 @@ videos" itself (static files are free and unlimited on Cloudflare; the D1 databa
 per-member data). Shapes are exactly what the FastAPI endpoints return, built with the same
 functions, so the existing screens work unchanged.
 
-  catalog.json      vocab, competitions, fencer list, every public video card + search facets
+  catalog.json      vocab, competitions, fencer list; video_parts = number of videos-<i>.json
+  videos-<i>.json   every public video card + search facets, in parts (Cloudflare: 25 MiB per file)
   v/<id % 64>.json  per-video detail: description, bouts with traits and touches
   f/<id % 64>.json  per-fencer page: traits summary, bouts, official FIE results
   rec.json          recommendation features (see recommend.py)
@@ -22,6 +23,7 @@ from .classify.rules import event_of, kind_of
 from .web import app as A
 
 SHARDS = 64
+VIDEOS_PER_PART = 6000    # ≈ 6 MB each
 SRC_RANK = {"rule": 0, "ai": 1, "manual": 2, "verified": 2, "official": 3}
 
 
@@ -127,5 +129,16 @@ def build(out: Path) -> dict:
         "stats": {"analysis": dict(con.execute("SELECT analysis_state, COUNT(*) FROM videos GROUP BY 1").fetchall())},
         "dashboard": A.dashboard_data(),   # the admin page's numbers, as of this build
     }
-    size = _dump(out / "catalog.json", cat)
-    return {"videos": len(cards), "fencers": sum(len(s) for s in fshards), "catalog_mb": round(size / 1e6, 1)}
+    # Cloudflare serves files up to 25 MiB: the video cards go in parts the browser loads side by side;
+    # empty (None) fields are left out (the screens read a missing field the same as null)
+    vids = [{k: x for k, x in c.items() if x is not None} for c in cat.pop("videos")]
+    parts = [vids[i:i + VIDEOS_PER_PART] for i in range(0, len(vids), VIDEOS_PER_PART)] or [[]]
+    for i, part in enumerate(parts):
+        _dump(out / f"videos-{i}.json", part)
+    sizes = [(out / f"videos-{i}.json").stat().st_size for i in range(len(parts))]   # bytes (Japanese text is multibyte)
+    cat["video_parts"] = len(parts)
+    _dump(out / "catalog.json", cat)
+    size = (out / "catalog.json").stat().st_size
+    assert max(sizes + [size]) < 24e6, "a catalog file is close to Cloudflare's 25 MiB limit: lower VIDEOS_PER_PART"
+    return {"videos": len(cards), "fencers": sum(len(s) for s in fshards), "catalog_mb": round((size + sum(sizes)) / 1e6, 1),
+            "video_parts": len(parts), "largest_mb": round(max(sizes + [size]) / 1e6, 1)}

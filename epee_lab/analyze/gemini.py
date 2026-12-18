@@ -456,7 +456,7 @@ def estimate_batch(limit: int = 50, resolution: str = "low", max_s: int = MAX_VI
 def request_batch(limit: int = 50, resolution: str = "low", max_s: int = MAX_VIDEO_S) -> dict:
     est = estimate_batch(limit, resolution, max_s)
     ids = [r["id"] for r in candidates(limit, max_s=max_s)]
-    key = f"batch-{int(time.time())}"
+    key = f"batch-{time.time_ns()}"   # two batches can be made within one second (the web app's short ones)
     con = db.get()
     con.execute("INSERT INTO jobs(kind,key,payload,status) VALUES('approval',?,?,'held')",
                 (key, json.dumps({**est, "video_ids": ids}, ensure_ascii=False)))
