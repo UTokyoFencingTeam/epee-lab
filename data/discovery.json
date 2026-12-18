@@ -2,10 +2,6 @@
   "_comment": "Edit freely. channels: YouTube handles whose full upload lists are scanned (1 quota unit / 50 videos). searches: YouTube Data API search queries (100 units / page). kind_hint helps the classifier.",
   "channels": [
     {
-      "handle": "@FIEfencing",
-      "kind_hint": "match"
-    },
-    {
       "handle": "@FencingTV",
       "kind_hint": null
     },
@@ -22,19 +18,11 @@
       "kind_hint": null
     },
     {
-      "handle": "@FederschermaTV",
+      "handle": "UCtCZKi07Dt6Hz4WfiJTuqzw",
       "kind_hint": null
     },
     {
-      "handle": "@EuropeanFencing",
-      "kind_hint": "match"
-    },
-    {
-      "handle": "@fencingjpn",
-      "kind_hint": null
-    },
-    {
-      "handle": "@JapanFencing",
+      "handle": "UCwxdwrMpnDW_QdfTTnTp21w",
       "kind_hint": null
     },
     {

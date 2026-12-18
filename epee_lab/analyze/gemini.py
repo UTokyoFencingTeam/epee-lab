@@ -479,7 +479,7 @@ def analysis_priority(kind, is_epee_men, duration_s, title: str = "") -> int:
     d = duration_s or 3600
     if d > 2 * 3600:
         tier += 100
-    return tier + min(int(d // 600), 9)
+    return tier + min(int(d // 300), 19)   # 5-minute steps: the shortest clips of a tier first
 
 
 APP_SHORT_S = 720

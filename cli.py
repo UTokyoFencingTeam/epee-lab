@@ -290,6 +290,11 @@ def cmd_import_app(a):
     print(json.dumps(app.import_results(items)))
 
 
+# the free tier analyses ~20 videos a day (8 h of video) plus ~12 through the Mac mini's web app:
+# queueing more only buries the queue; the priority order still decides what runs first
+AUTO_QUEUE_PER_DAY = 40
+
+
 def cmd_daily(a):
     """Scheduled run: discovery → details → classify → linkcheck → (approved) analysis. Safe to re-run."""
     import fcntl
@@ -335,7 +340,7 @@ def cmd_daily(a):
         if config.GEMINI_API_KEY and config.GEMINI_TIER == "free":
             # free tier costs nothing → queue a day's worth automatically (paid tier always needs approval)
             from epee_lab.analyze import gemini
-            b = gemini.request_batch(limit=120)
+            b = gemini.request_batch(limit=AUTO_QUEUE_PER_DAY)
             if b["n_videos"]:
                 summary["auto_approved"] = gemini.approve_batch(b["approval_id"], True)
         lk = _analysis_lock(block=False)
