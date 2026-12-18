@@ -371,3 +371,16 @@ def test_height_difference_from_analysis_and_registered_heights():
     assert {vid, v2} <= ids("hdiff=some")
     assert not {vid, v2} & ids("hdiff=same")
     assert v2 in ids("hdiff=big&min_source=official") and vid not in ids("hdiff=big&min_source=official")
+
+
+def test_short_candidates_for_web_app():
+    from epee_lab.analyze import gemini as G
+    con = db.get()
+    short = _video(con, "shrt1", "short clip for app")
+    long_ = _video(con, "long1", "long video")
+    con.execute("UPDATE videos SET duration_s=600 WHERE id=?", (short,))
+    con.execute("UPDATE videos SET duration_s=3000 WHERE id=?", (long_,))
+    con.commit()
+    ids = {r["id"] for r in G.candidates(1000, max_s=G.APP_SHORT_S)}
+    assert short in ids and long_ not in ids
+    assert long_ in {r["id"] for r in G.candidates(1000)}

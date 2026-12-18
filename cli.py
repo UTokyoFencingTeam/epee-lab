@@ -293,6 +293,7 @@ def cmd_import_app(a):
 # the free tier analyses ~20 videos a day (8 h of video) plus ~12 through the Mac mini's web app:
 # queueing more only buries the queue; the priority order still decides what runs first
 AUTO_QUEUE_PER_DAY = 40
+APP_QUEUE_TARGET = 200   # short videos kept waiting for the web app (it does up to ~30 per run, several runs a day)
 
 
 def cmd_daily(a):
@@ -343,6 +344,15 @@ def cmd_daily(a):
             b = gemini.request_batch(limit=AUTO_QUEUE_PER_DAY)
             if b["n_videos"]:
                 summary["auto_approved"] = gemini.approve_batch(b["approval_id"], True)
+            # the Mac mini's web app only takes videos up to 12 min and sat idle for want of them
+            if gemini.app_active(db.get()):
+                pend = db.get().execute("SELECT COUNT(*) FROM jobs j JOIN videos v ON v.id=CAST(json_extract(j.payload,'$.video_id') AS INTEGER) "
+                                        "WHERE j.kind='analyze_video' AND j.status='pending' AND v.duration_s BETWEEN 30 AND ?",
+                                        (gemini.APP_SHORT_S,)).fetchone()[0]
+                if pend < APP_QUEUE_TARGET:
+                    b = gemini.request_batch(limit=APP_QUEUE_TARGET - pend, max_s=gemini.APP_SHORT_S)
+                    if b["n_videos"]:
+                        summary["auto_approved_short"] = gemini.approve_batch(b["approval_id"], True)
         lk = _analysis_lock(block=False)
         if lk:   # no resident worker running: drain here
             summary["analysis"] = jobs.drain(["analyze_video", "summarize"], stop_after_s=_cap("ANALYSIS", 180))

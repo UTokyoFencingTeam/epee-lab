@@ -430,16 +430,17 @@ def _job_analyze(p: dict, job_id: int) -> None:
 LEVEL_PRIORITY = "CASE c.level WHEN 'OG' THEN 0 WHEN 'WCH' THEN 1 WHEN 'GP' THEN 2 WHEN 'WC' THEN 3 WHEN 'ZONAL' THEN 4 WHEN 'NATIONAL' THEN 5 ELSE 6 END"
 
 
-def candidates(limit: int, kinds=("match", "lesson", "tactics")):
+def candidates(limit: int, kinds=("match", "lesson", "tactics"), max_s: int = MAX_VIDEO_S):
     q = (f"SELECT v.id, v.title, v.kind, v.duration_s, c.level FROM videos v LEFT JOIN competitions c ON c.id=v.competition_id "
          f"WHERE v.status='ok' AND v.duplicate_of IS NULL AND (v.analysis_state IN ('none','failed') OR (v.analysis_state='queued' AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.kind='analyze_video' AND j.key=CAST(v.id AS TEXT) AND j.status IN ('pending','running')))) AND v.is_epee_men IS NOT 0 AND v.not_fencing IS NOT 1 "
-         f"AND v.kind IN ({','.join('?' * len(kinds))}) AND (v.duration_s IS NULL OR v.duration_s BETWEEN 30 AND {MAX_VIDEO_S}) "
-         f"ORDER BY (v.is_epee_men IS 1) DESC, {LEVEL_PRIORITY}, v.published_at DESC LIMIT ?")
+         f"AND v.kind IN ({','.join('?' * len(kinds))}) AND (v.duration_s IS NULL OR v.duration_s BETWEEN 30 AND {int(max_s)}) "
+         + ("AND v.duration_s IS NOT NULL " if max_s < MAX_VIDEO_S else "")
+         + f"ORDER BY (v.is_epee_men IS 1) DESC, {LEVEL_PRIORITY}, v.published_at DESC LIMIT ?")
     return db.get().execute(q, (*kinds, limit)).fetchall()
 
 
-def estimate_batch(limit: int = 50, resolution: str = "low") -> dict:
-    rows = candidates(limit)
+def estimate_batch(limit: int = 50, resolution: str = "low", max_s: int = MAX_VIDEO_S) -> dict:
+    rows = candidates(limit, max_s=max_s)
     tot = sum(costs.estimate_video_usd_display(r["duration_s"] or 1800, resolution=resolution,
                                    out_tokens=1500 if r["kind"] != "match" else 6000) for r in rows)
     hours = sum((r["duration_s"] or 0) for r in rows) / 3600
@@ -452,9 +453,9 @@ def estimate_batch(limit: int = 50, resolution: str = "low") -> dict:
             "by_kind": {k: sum(1 for r in rows if r["kind"] == k) for k in ("match", "lesson", "tactics")}}
 
 
-def request_batch(limit: int = 50, resolution: str = "low") -> dict:
-    est = estimate_batch(limit, resolution)
-    ids = [r["id"] for r in candidates(limit)]
+def request_batch(limit: int = 50, resolution: str = "low", max_s: int = MAX_VIDEO_S) -> dict:
+    est = estimate_batch(limit, resolution, max_s)
+    ids = [r["id"] for r in candidates(limit, max_s=max_s)]
     key = f"batch-{int(time.time())}"
     con = db.get()
     con.execute("INSERT INTO jobs(kind,key,payload,status) VALUES('approval',?,?,'held')",
