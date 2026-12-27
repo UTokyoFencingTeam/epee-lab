@@ -324,12 +324,26 @@ def test_gemini_busy_model_moves_to_next(monkeypatch):
 
     monkeypatch.setattr(G, "_call_model", fake)
     monkeypatch.setattr(G, "_blocked_until", lambda m: 0.0)
+    monkeypatch.setattr(G, "_resting", {})
+    slept = []
+    monkeypatch.setattr(G.time, "sleep", slept.append)
     assert G._call("u", "p", {}, None, None, "low", 1, pool=["a", "b"]) == {"ok": "b"}
     assert tried == ["a", "b"]
     monkeypatch.setattr(G, "_call_model", lambda m, *a, **k: (_ for _ in ()).throw(G._Overloaded(m)))
     import pytest
     with pytest.raises(jobs.Retry, match="overloaded"):
         G._call("u", "p", {}, None, None, "low", 1, pool=["a", "b"])
+    # both are resting now: the next call waits, then asks only the model whose rest is over
+    assert not slept and G._resting["a"][1] == 1 and G._resting["b"][1] == 1
+    tried.clear()
+    monkeypatch.setattr(G, "_call_model", lambda m, *a, **k: tried.append(m) or {"ok": m})
+    assert G._call("u", "p", {}, None, None, "low", 1, pool=["a", "b"]) == {"ok": "a"}
+    assert tried == ["a"] and 200 < slept[0] <= G.REST_FIRST_S and "a" not in G._resting
+
+
+def test_priority_prefers_videos_that_fill_a_request():
+    from epee_lab.analyze.gemini import analysis_priority as p
+    assert p("match", 1, 1500) < p("match", 1, 800) < p("match", 1, 5000) < p("lesson", None, 1500) < p("match", 1, 9000)
 
 
 def test_gemini_client_has_timeout(monkeypatch):

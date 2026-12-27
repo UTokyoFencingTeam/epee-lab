@@ -50,7 +50,7 @@ def price(model: str) -> tuple[float, float]:
 
 # Video token rate (Gemini docs: ~300 tok/s at default media resolution incl. audio,
 # ~100 tok/s at low resolution). We analyze at low resolution by default.
-VIDEO_TOKENS_PER_SEC = {"low": 66, "default": 300}  # low measured ≈ 60–66 tok/s incl. audio
+VIDEO_TOKENS_PER_SEC = {"low": 89, "default": 300}  # low measured ≈ 89 tok/s incl. audio (Dec 2026)
 
 # Gemini API tier: "free" (AI Studio free tier: $0, YouTube input <= 8 h/day, low RPM; Google may use
 # free-tier data to improve products) or "paid" (billing enabled on the key's Google Cloud project).

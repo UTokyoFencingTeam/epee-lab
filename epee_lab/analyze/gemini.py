@@ -148,6 +148,10 @@ log = logging.getLogger(__name__)
 _last_call = [0.0]
 _last_seconds = [0.0]
 _last_model = [""]
+# busy (503) models rest before they are asked again: each failed request also counts against the free
+# 20 requests/model/day (12/23: 7 answers out of 40). model → (rest until, failures in a row)
+_resting: dict[str, tuple[float, int]] = {}
+REST_FIRST_S, REST_MAX_S = 300, 2400
 
 
 def _blocked_until(model: str) -> float:
@@ -172,16 +176,27 @@ def _call(url: str, prompt: str, schema: dict, start: int | None, end: int | Non
     if not usable:
         wait = int(min(_blocked_until(m) for m in pool) - now) + 30
         raise jobs.Retry(f"all models in pool at daily quota ({','.join(pool)})", max(wait, 300))
+    wake = min(_resting.get(m, (0.0, 0))[0] for m in usable)
+    if wake > now:   # every model left is busy: wait instead of spending requests
+        time.sleep(wake - now)
+        now = wake
+    usable = [m for m in usable if _resting.get(m, (0.0, 0))[0] <= now]
     last_exc = None
     for model in usable:
         try:
-            return _call_model(model, url, prompt, schema, start, end, resolution, job_id, video_s)
+            out = _call_model(model, url, prompt, schema, start, end, resolution, job_id, video_s)
+            _resting.pop(model, None)
+            return out
         except _DailyQuota as e:
             db.set_setting(f"quota_block:{model}", str(time.time() + e.delay))
             last_exc = e
             continue
         except _Overloaded as e:
             # busy model: try the next one rather than spending this model's daily requests on retries
+            fails = _resting.get(model, (0.0, 0))[1] + 1
+            rest = min(REST_FIRST_S * 2 ** (fails - 1), REST_MAX_S)
+            _resting[model] = (time.time() + rest, fails)
+            log.warning("gemini %s busy (%d in a row), resting %d min: %s", model, fails, rest // 60, e)
             last_exc = e
             continue
     if isinstance(last_exc, _Overloaded):
@@ -239,9 +254,6 @@ def _call_model(model: str, url: str, prompt: str, schema: dict, start: int | No
             # every request counts against the free tier's small per-model daily request quota,
             # failed ones included: do not hammer a busy model
             if ("503" in msg or "UNAVAILABLE" in msg) and not is_quota:
-                if attempt == 0:
-                    time.sleep(30)
-                    continue
                 raise _Overloaded(f"{model}: {msg[:100]}")
             if is_quota:
                 if "per day" in low or "PerDay" in msg:
@@ -257,7 +269,7 @@ def _call_model(model: str, url: str, prompt: str, schema: dict, start: int | No
     tin = (um.prompt_token_count or 0) if um else 0
     tout = ((um.candidates_token_count or 0) + (getattr(um, "thoughts_token_count", 0) or 0)) if um else 0
     real_s = max(0.0, (tin - 2500) / config.VIDEO_TOKENS_PER_SEC[resolution])
-    costs.record("gemini", model, tin, tout, units=round(real_s or video_s), job_id=job_id, note=url)
+    costs.record("gemini", model, tin, tout, units=round(video_s or real_s), job_id=job_id, note=url)
     _last_seconds[0] = real_s
     _last_model[0] = model
     return json.loads(resp.text)
@@ -470,7 +482,8 @@ _LONG_HINT = re.compile(r"\blive\b|stream|piste|\bday\s?0?\d\b|full (?:day|sessi
 
 def analysis_priority(kind, is_epee_men, duration_s, title: str = "") -> int:
     """Lower runs first. Confirmed men's epee matches, then lessons/tactics, then unconfirmed matches;
-    within a tier shorter videos first (more videos per day on the free quota)."""
+    within a tier 20-45 min videos first: about 20 of the 40 free requests a day get an answer, so one
+    request has to cover ~25 min to use up the 8 h/day of video (45 min = one analysis window)."""
     if kind == "match":
         tier = 20 if is_epee_men == 1 else (70 if is_epee_men is None else 90)
     else:
@@ -480,7 +493,7 @@ def analysis_priority(kind, is_epee_men, duration_s, title: str = "") -> int:
     d = duration_s or 3600
     if d > 2 * 3600:
         tier += 100
-    return tier + min(int(d // 300), 19)   # 5-minute steps: the shortest clips of a tier first
+    return tier + (0 if 1200 <= d <= CHUNK_S else 1 + min(int(d // 300), 18))   # then 5-minute steps, shortest first
 
 
 APP_SHORT_S = 720
